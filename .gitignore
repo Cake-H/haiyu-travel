@@ -1,0 +1,34 @@
+# 严禁提交真实环境密钥文件（保留前端 Vite 构建用 .env / .env.prod / .env.local 模式配置）
+/.env
+/.env.prod
+/.env.*.local
+**/.env.*.local
+/haiyu-backend/.env
+/haiyu-backend/.env.prod
+
+# 排除商务与企业敏感资料
+/报价单(2).xlsx
+/海域出行 · 企业平台开通资料填写表.docx
+
+# 本地代码图谱与工具缓存
+/.codegraph/
+/.playwright-cli/
+/.playwright-mcp/
+
+# 构建产物与依赖目录
+**/target/
+**/node_modules/
+**/.pnpm-store/
+**/dist/
+**/dist-*/
+**/.flattened-pom.xml
+**/coverage/
+*.tsbuildinfo
+
+# 日志、IDE 与系统临时文件
+*.log
+*.swp
+*.iml
+.idea/
+.DS_Store
+Thumbs.db

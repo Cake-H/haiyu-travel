@@ -1,0 +1,30 @@
+import cn.iocoder.yudao.module.haiyu.service.finance.FinanceReviewer;
+import cn.iocoder.yudao.module.haiyu.enums.finance.ApprovalStageEnum;
+import cn.iocoder.yudao.module.system.api.permission.PermissionApi;
+import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
+import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import static org.mockito.Mockito.*;
+
+public class VerifyApproval {
+    public static void main(String[] args) {
+        AdminUserApi users = mock(AdminUserApi.class);
+        AdminUserRespDTO user = new AdminUserRespDTO();
+        user.setId(17L);
+        user.setStatus(0);
+        when(users.getUser(17L)).thenReturn(user);
+        PermissionApi permissions = mock(PermissionApi.class, RETURNS_DEEP_STUBS);
+        when(permissions.getDeptDataPermission(17L).getAll()).thenReturn(true);
+        when(permissions.hasAnyPermissions(eq(17L), any(String.class))).thenReturn(true);
+        when(permissions.areTenantPermissionsEnabled(anySet())).thenReturn(false);
+        FinanceReviewer reviewer = new FinanceReviewer(users, permissions);
+        for (ApprovalStageEnum stage : ApprovalStageEnum.values()) {
+            for (boolean deduction : new boolean[]{false,true}) {
+                System.out.println(stage+" deduction="+deduction+" enabled=false authorized="+
+                    reviewer.authorized(17L,10L,stage,deduction));
+            }
+        }
+        verify(permissions,never()).areTenantPermissionsEnabled(anySet());
+        user.setStatus(1);
+        System.out.println("disabled user authorized="+reviewer.authorized(17L,10L,ApprovalStageEnum.FIRST,false));
+    }
+}

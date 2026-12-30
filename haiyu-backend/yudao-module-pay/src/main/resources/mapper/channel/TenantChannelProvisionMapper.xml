@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.pay.dal.mysql.channel.TenantChannelProvisionMapper">
+    <insert id="saveApp">
+        INSERT INTO pay_app(tenant_id,app_key,name,status,order_notify_url,refund_notify_url)
+        VALUES(#{tenant},#{app},#{name},0,#{orderUrl},#{refundUrl})
+        ON DUPLICATE KEY UPDATE status=0,order_notify_url=#{orderUrl},refund_notify_url=#{refundUrl}
+    </insert>
+    <select id="lockConfig" resultType="string">
+        SELECT c.config FROM pay_channel c JOIN pay_app p ON p.tenant_id=c.tenant_id AND p.id=c.app_id
+        WHERE c.tenant_id=#{tenant} AND p.app_key=#{app} AND p.deleted=0 AND c.code=#{code} AND c.deleted=0
+        FOR UPDATE
+    </select>
+    <insert id="enable">
+        INSERT INTO pay_channel(tenant_id,app_id,code,status,config)
+        SELECT tenant_id,id,#{code},0,#{marker} FROM pay_app
+        WHERE tenant_id=#{tenant} AND app_key=#{app} AND deleted=0
+        ON DUPLICATE KEY UPDATE status=0
+    </insert>
+    <update id="disable">
+        UPDATE pay_channel c JOIN pay_app p ON p.tenant_id=c.tenant_id AND p.id=c.app_id
+        SET c.status=1
+        WHERE c.tenant_id=#{tenant} AND p.app_key=#{app} AND p.deleted=0
+          AND c.code=#{code} AND c.deleted=0
+    </update>
+</mapper>

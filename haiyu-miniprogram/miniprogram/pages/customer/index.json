@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "客户查询与代客开单",
+  "usingComponents": {
+    "trip-calendar": "/components/trip-calendar/index"
+  }
+}

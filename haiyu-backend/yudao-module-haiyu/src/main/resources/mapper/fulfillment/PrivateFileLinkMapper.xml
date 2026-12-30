@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.fulfillment.PrivateFileLinkMapper">
+    <update id="attach">
+        UPDATE sys_file_link l JOIN sys_file f ON l.tenant_id=f.tenant_id AND l.file_id=f.id
+        SET l.entity_type=#{entity},l.entity_id=#{target},l.purpose_code=#{purpose},f.expires_at=NULL
+        WHERE l.tenant_id=#{tenant} AND l.entity_type='MINI_MEMBER' AND l.entity_id=#{member}
+          AND l.purpose_code='PENDING' AND l.file_id=#{file} AND f.expires_at>UTC_TIMESTAMP(3)
+          AND f.status=2 AND f.provider_code='LOCAL_GCM' AND f.bucket_name='mini-private'
+          AND l.is_deleted=0 AND f.is_deleted=0
+    </update>
+</mapper>

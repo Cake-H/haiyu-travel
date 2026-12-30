@@ -1,0 +1,33 @@
+<view class="screen">
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{busy}}" class="note">正在处理，请稍候…</view>
+
+  <view class="panel" wx:for="{{summary.evidence}}" wx:key="number">
+    <view class="row title">{{item.type===1?'取车交接':'还车验收'}}<text class="gold">{{checks[item.status]}}</text></view>
+    <view class="line">{{item.mileage}} km<text>油电 {{item.energy}}%</text></view>
+    <view class="caption" user-select>{{item.number}}</view><view class="caption">{{item.time}} UTC</view>
+    <button class="outline small space" bindtap="preview" data-number="{{item.number}}">查看照片与签字凭证</button>
+  </view>
+  <view class="panel" wx:if="{{summary.amount}}">
+    <view class="row title">结算单 · 第 {{summary.amount.revision}} 版<text class="gold">{{states[summary.status]}}</text></view>
+    <view wx:for="{{lines}}" wx:key="index" class="line">{{item[0]}}<text>{{item[1]}}</text></view>
+    <view class="line">{{summary.amount.difference<0?'应退':'应补'}}<text class="price">{{diff}}</text></view>
+    <button wx:if="{{!staff && summary.status===1}}" class="primary space" bindtap="submit" data-action="confirm">确认本版费用</button>
+    <button wx:if="{{!staff && summary.status===2 && summary.amount.difference>0}}" class="primary space" bindtap="pay">微信补付 {{diff}}</button>
+    <view class="caption" wx:if="{{summary.status===2}}">差额待处理，请联系门店核对补退进度。</view>
+  </view>
+  <view class="panel" wx:if="{{staff && order.status>=5 && summary.status<2}}">
+    <view class="note">两次交接稽核通过后可核算。重算会保留所有历史版本。</view>
+    <button class="primary space" data-action="calculate" bindtap="submit">{{summary.status?'重新核算':'生成结算单'}}</button>
+  </view>
+  <view class="panel">
+    <view class="title">押金与退款</view>
+    <view class="line" wx:for="{{summary.deposits}}" wx:key="type">{{item.type===1?'租车':'违章'}}押金 {{item.label}}<text class="gold">{{deposits[item.status]}}</text></view>
+    <view class="line" wx:for="{{summary.refunds}}" wx:key="index">退款 {{item.label}}<text class="gold">{{refunds[item.status]}}</text></view>
+    <input wx:if="{{!staff && summary.charges.length}}" class="field" placeholder="对扣款有疑问？填写申诉原因" data-key="reason" bindinput="edit"/>
+    <view class="line" wx:for="{{summary.charges}}" wx:key="id">{{item.reason}} · {{item.label}}
+      <button wx:if="{{!staff && !item.disputed && item.status!==4}}" class="outline small" data-action="dispute" data-id="{{item.id}}" bindtap="submit">申诉</button>
+      <text wx:if="{{item.disputed}}">已申诉</text>
+    </view>
+  </view>
+</view>

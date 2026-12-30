@@ -1,0 +1,22 @@
+<view class="screen">
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{busy}}" class="note">正在处理，请稍候…</view>
+
+  <view class="panel">
+    <view class="row">已结清租赁费用<text class="price">{{amount}}</text></view>
+    <picker wx:if="{{titles.length}}" range="{{titles}}" range-key="name" value="{{index}}" data-key="index" bindchange="edit">
+      <view class="line">发票抬头<text class="gold">{{titles[index].name}} ⌄</text></view>
+    </picker>
+    <button wx:if="{{titles.length && (!bills.length || bills[0].status>=4)}}" class="primary space" bindtap="apply">{{bills.length?'申请重开':'申请开票'}}</button>
+  </view>
+  <view class="panel" wx:for="{{bills}}" wx:key="id">
+    <view class="row">{{item.label}}<text class="gold">{{status[item.status]}}</text></view><view class="caption">{{item.number}}</view>
+    <button wx:if="{{item.status===3}}" class="outline space" bindtap="open" data-number="{{item.number}}">查看电子发票</button>
+  </view>
+  <view class="panel">
+    <picker range="{{types}}" data-key="type" bindchange="edit"><view class="line">新增抬头<text class="gold">{{types[type]}} ⌄</text></view></picker>
+    <input class="field" placeholder="姓名或企业全称" value="{{name}}" maxlength="120" data-key="name" bindinput="edit"/>
+    <input class="field" wx:if="{{type==1}}" placeholder="纳税人识别号" value="{{tax}}" maxlength="20" data-key="tax" bindinput="edit"/>
+    <button class="outline" disabled="{{busy}}" bindtap="save">保存抬头</button>
+  </view>
+</view>

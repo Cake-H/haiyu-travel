@@ -1,0 +1,69 @@
+<view class="screen checkout">
+  <view class="panel">
+    <view class="row">
+      <image wx:if="{{car.picture}}" src="{{car.picture}}" mode="aspectFill" class="preview"/>
+      <view class="flex"><view class="title">{{car.name}}</view><view class="caption">{{car.spec}}</view></view>
+    </view>
+    <view class="route">
+      <view class="row leg"><view class="label">取</view><view class="flex"><view>{{trip.when.from}}</view><view class="caption">{{trip.destination.address || trip.store.name}}</view></view><text class="tag">{{trip.destination?'送车上门':'到店自取'}}</text></view>
+      <view class="row leg"><view class="label return">还</view><view class="flex"><view>{{trip.when.to}}</view><view class="caption">{{trip.store.name}}</view></view><text class="caption">共 {{trip.when.days}} 天</text></view>
+    </view>
+  </view>
+  <view class="panel">
+    <view class="row"><view class="title">{{trip.customer?'代客预订':'用车人'}}</view><text class="tag" wx:if="{{me.qualified}}">证件已核验</text></view>
+    <view class="line">手机号<text>{{me.phone || '读取中…'}}</text></view>
+    <view class="line">联系人<input placeholder="填写姓名（选填）" maxlength="40" value="{{contact}}" bindinput="contact" bindblur="contactBlur" disabled="{{sending || !me}}"/></view>
+    <view class="gold line" wx:if="{{me && !me.qualified && !trip.customer}}" bindtap="verify">请完成实名和驾照核验<text>去核验 ›</text></view>
+    <view class="note" wx:if="{{me && !me.qualified && trip.customer}}">请客户本人先完成证件核验</view>
+  </view>
+  <view class="panel" wx:if="{{options.length || !trip.customer}}">
+    <view class="row title" wx:if="{{options.length}}">增值服务<text class="caption">按需选择</text></view>
+    <checkbox-group bindchange="services">
+      <view class="line" wx:for="{{options}}" wx:key="id">
+        <view class="flex">{{item.name}}<view class="caption" data-id="{{item.id}}" data-description="{{item.description}}" bindtap="extra">服务详情 ›</view></view>
+        <label class="service">{{item.label}}<checkbox value="{{item.id}}" checked="{{item.checked}}" disabled="{{sending}}" color="#926624"/></label>
+      </view>
+    </checkbox-group>
+    <view class="line voucher" wx:if="{{!trip.customer}}" data-sheet="coupons" bindtap="showSheet">优惠券<text class="gold clip flex">{{selected?coupons[selected].name:coupons.length>1?(coupons.length-1)+' 张待选':'暂无可用优惠券'}}</text><view class="arrow"></view></view>
+  </view>
+  <view class="panel" wx:if="{{notices.template || notices.sms}}">
+    <view class="title">下单提醒</view>
+    <view wx:if="{{notices.template}}" class="line">微信订阅消息<switch color="#9b7637" checked="{{subscribe}}" disabled="{{sending}}" data-key="subscribe" bindchange="reminder"/></view>
+    <view wx:if="{{notices.sms}}" class="line">短信发送至本人手机号<switch color="#9b7637" checked="{{sms}}" disabled="{{sending}}" data-key="sms" bindchange="reminder"/></view>
+  </view>
+  <view class="panel" wx:if="{{offer}}">
+    <view class="row title" bindtap="showSheet" data-sheet="fees">费用与押金<text class="gold caption">查看明细 ›</text></view>
+    <view class="line">租赁合计<text>{{total}}</text></view>
+    <view class="line">租车押金<text>{{deposit}}</text></view>
+    <view class="line">违章押金<text>{{violation}}</text></view>
+    <view class="caption space">押金另计。报价保留 10 分钟，提交时再次核对档期。</view>
+  </view>
+  <view class="error" wx:if="{{error}}">{{error}}<button class="outline space" bindtap="retry">重新试算</button></view>
+  <view class="checkout-bar">
+    <view class="consent" wx:if="{{offer}}">
+      <checkbox-group bindchange="agree"><label><checkbox value="ok" checked="{{agreed}}" disabled="{{sending}}" color="#906423"/>{{trip.customer?'客户已阅读并同意':'已阅读并同意'}}</label></checkbox-group>
+      <text class="gold" bindtap="terms">《预订须知》</text>
+    </view>
+    <view class="row">
+      <view class="flex bill" wx:if="{{offer}}" data-sheet="fees" bindtap="showSheet">
+        <view class="caption">租赁合计 · 不含押金　明细 ⌃</view><view class="price">{{total}}</view>
+      </view>
+      <view wx:else class="caption flex">{{loading?'正在核算费用…':error?'报价失败':'请确认联系人'}}</view>
+      <button wx:if="{{me && !me.qualified && !trip.customer}}" class="primary" bindtap="verify">去核验</button>
+      <button wx:elif="{{error && !offer}}" class="outline" bindtap="retry">重新试算</button>
+      <button wx:else class="primary" loading="{{sending}}" disabled="{{!offer || !me.qualified || sending}}" bindtap="book">{{sending?'提交中':'提交订单'}}</button>
+    </view>
+  </view>
+</view>
+<view wx:if="{{sheet}}" class="mask" bindtap="closeSheet"><view class="sheet" catchtap="stop">
+  <view class="row heading">{{sheet==='fees'?'费用明细':'选择优惠券'}}<view class="sheet-close" bindtap="closeSheet">×</view></view>
+  <block wx:if="{{sheet==='fees' && offer}}">
+    <scroll-view scroll-y style="max-height:42vh"><view class="row fee" wx:for="{{fees}}" wx:key="id">{{item.name}}<text>{{item.amount}}</text></view></scroll-view>
+    <view class="line">租赁合计<text class="price">{{total}}</text></view>
+    <view class="caption space">另计租车押金 {{deposit}} · 违章押金 {{violation}}</view>
+    <button class="primary space" bindtap="closeSheet">返回确认</button>
+  </block>
+  <scroll-view wx:elif="{{sheet==='coupons'}}" scroll-y style="max-height:55vh">
+    <view class="line" wx:for="{{coupons}}" wx:key="id" bindtap="choose" data-index="{{index}}">{{item.name}}<text class="gold">{{selected===index?'已选':'选择'}}</text></view>
+  </scroll-view>
+</view></view>

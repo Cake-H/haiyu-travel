@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalCatalogMapper">
+
+    <select id="countBySpu" resultType="java.lang.Integer" useCache="false" flushCache="true">
+        SELECT COUNT(*) FROM fleet_car_model WHERE tenant_id=#{tenant} AND spu_id=#{spu} AND is_deleted=0
+    </select>
+
+    <select id="selectVehicles" resultType="cn.iocoder.yudao.module.haiyu.api.rental.dto.RentalForms$VehicleRow" useCache="false" flushCache="true">
+        SELECT v.id, v.plate_no AS plateNo, v.model_id AS modelId, s.name AS modelName,
+               v.status, s.status AS productStatus, s.price AS referencePrice
+        FROM fleet_vehicle v JOIN fleet_car_model m ON m.id=v.model_id AND m.tenant_id=v.tenant_id
+        JOIN product_spu s ON s.id=m.spu_id AND s.tenant_id=m.tenant_id
+        WHERE v.tenant_id=#{tenant} AND v.store_id=#{store} AND v.is_deleted=0 AND m.is_deleted=0 AND s.deleted=0
+          AND (v.plate_no LIKE CONCAT('%',#{keyword},'%') OR s.name LIKE CONCAT('%',#{keyword},'%'))
+        ORDER BY v.id DESC LIMIT 50 OFFSET #{offset}
+    </select>
+
+    <select id="lockProduct" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalCatalogMapper$Product" useCache="false" flushCache="true">
+        SELECT s.name, b.name AS brand FROM product_spu s
+        JOIN product_brand b ON b.id=s.brand_id AND b.tenant_id=s.tenant_id AND b.deleted=0
+        WHERE s.tenant_id=#{tenant} AND s.id=#{spu} AND s.deleted=0 AND s.status&gt;=0 FOR UPDATE
+    </select>
+
+    <select id="lockModels" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM fleet_car_model WHERE tenant_id=#{tenant} AND spu_id=#{spu} AND is_deleted=0 FOR UPDATE
+    </select>
+
+    <insert id="insertModel" useGeneratedKeys="true" keyProperty="key.id">
+        INSERT INTO fleet_car_model(tenant_id,spu_id,model_code,brand_name,series_name,model_name,
+            seat_count,gearbox_type,energy_type,license_class,status)
+        VALUES (#{tenant},#{spu},#{code},#{brand},#{name},#{name},#{seats},#{gearbox},#{energy},#{license},2)
+    </insert>
+
+    <select id="countMatchingModel" resultType="java.lang.Integer" useCache="false" flushCache="true">
+        SELECT COUNT(*) FROM fleet_car_model WHERE tenant_id=#{tenant} AND id=#{model} AND seat_count=#{seats}
+        AND gearbox_type=#{gearbox} AND energy_type=#{energy} AND license_class=#{license} AND is_deleted=0
+    </select>
+
+    <insert id="insertVehicle" useGeneratedKeys="true" keyProperty="key.id">
+        INSERT INTO fleet_vehicle(tenant_id,store_id,model_id,vehicle_code,plate_no,vin,is_rentable)
+        VALUES(#{tenant},#{store},#{model},#{code},#{plate},#{vin},1)
+    </insert>
+
+    <insert id="initializeStock">
+        INSERT INTO rent_stock_calendar(tenant_id,store_id,model_id,vehicle_id,stock_date)
+        SELECT tenant_id,store_id,model_id,#{vehicle},price_date FROM rent_price_calendar
+        WHERE tenant_id=#{tenant} AND store_id=#{store} AND model_id=#{model} AND is_deleted=0
+    </insert>
+
+    <select id="lockVehicles" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM fleet_vehicle WHERE tenant_id=#{tenant} AND store_id=#{store} AND model_id=#{model}
+          AND status&lt;&gt;6 AND is_deleted=0
+        ORDER BY id FOR UPDATE
+    </select>
+
+    <insert id="insertPlan" useGeneratedKeys="true" keyProperty="key.id">
+        INSERT INTO rent_price_plan(tenant_id,store_id,model_id,plan_code,revision_no,base_daily_cent,
+            service_fee_cent,rental_deposit_cent,violation_deposit_cent,currency_code,effective_at,rules_snapshot,status)
+        VALUES (#{tenant},#{store},#{model},#{code},1,#{daily},#{service},#{deposit},#{violation},'CNY',UTC_TIMESTAMP(3),JSON_OBJECT('minDays',#{minDays},'freeDays',#{freeDays}),2)
+    </insert>
+
+    <insert id="publishPrices">
+        INSERT INTO rent_price_calendar(tenant_id,store_id,model_id,plan_id,price_date,daily_price_cent)
+        VALUES
+        <foreach collection="dates" item="day" separator=",">
+            (#{tenant},#{store},#{model},#{plan},#{day},#{daily})
+        </foreach> ON DUPLICATE KEY UPDATE plan_id=#{plan},daily_price_cent=#{daily},is_deleted=0
+    </insert>
+
+    <insert id="publishStock">
+        INSERT INTO rent_stock_calendar(tenant_id,store_id,model_id,vehicle_id,stock_date)
+        VALUES
+        <foreach collection="dates" item="day" separator=",">
+            (#{tenant},#{store},#{model},#{vehicle},#{day})
+        </foreach> ON DUPLICATE KEY UPDATE id=id
+    </insert>
+
+    <update id="applyActiveBlocks">
+        UPDATE rent_stock_calendar c
+        JOIN rent_stock_block b ON b.tenant_id=c.tenant_id AND b.store_id=c.store_id AND b.vehicle_id=c.vehicle_id
+          AND b.released_at IS NULL AND b.is_deleted=0
+          AND c.stock_date&gt;=b.start_date AND c.stock_date&lt;b.end_date
+        SET c.stock_status=4, c.block_id=b.id
+        WHERE c.tenant_id=#{tenant} AND c.store_id=#{store} AND c.vehicle_id=#{vehicle}
+          AND c.stock_date BETWEEN #{start} AND #{end}
+          AND c.stock_status=1 AND c.order_id IS NULL AND c.block_id IS NULL AND c.is_deleted=0
+    </update>
+
+    <select id="selectCalendar" resultType="cn.iocoder.yudao.module.haiyu.api.rental.dto.RentalForms$CalendarRow" useCache="false" flushCache="true">
+        SELECT DATE_FORMAT(c.price_date,'%Y-%m-%d') AS priceDate,c.daily_price_cent AS daily,p.service_fee_cent AS service,
+               p.rental_deposit_cent AS deposit,p.violation_deposit_cent AS violation,
+               JSON_UNQUOTE(JSON_EXTRACT(p.rules_snapshot,'$.minDays')) AS minDays,JSON_UNQUOTE(JSON_EXTRACT(p.rules_snapshot,'$.freeDays')) AS freeDays
+        FROM rent_price_calendar c JOIN rent_price_plan p ON p.id=c.plan_id AND p.tenant_id=c.tenant_id
+        WHERE c.tenant_id=#{tenant} AND c.store_id=#{store} AND c.model_id=#{model} AND c.is_deleted=0
+          AND p.status=2 AND p.currency_code='CNY' AND p.is_deleted=0 AND c.price_date BETWEEN #{start} AND #{end}
+        ORDER BY c.price_date
+    </select>
+</mapper>

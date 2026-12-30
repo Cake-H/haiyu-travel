@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalExpiryMapper">
+
+    <select id="selectExpired" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalExpiryMapper$ExpiredOrder" useCache="false" flushCache="true">
+        SELECT o.id,o.store_id FROM rent_rental_order o
+        LEFT JOIN rent_expiry_retry r ON r.tenant_id=o.tenant_id AND r.order_id=o.id
+        WHERE o.tenant_id=#{tenant} AND o.is_deleted=0 AND o.status=1 AND o.pay_expire_at&lt;=UTC_TIMESTAMP(3)
+          AND o.quote_id IS NOT NULL AND o.origin_type IN (1,2)
+          AND NOT EXISTS(SELECT 1 FROM fin_payment p WHERE p.tenant_id=o.tenant_id AND p.order_id=o.id
+              AND p.is_deleted=0 AND p.status IN (1,2,3))
+          AND (r.id IS NULL OR (r.is_deleted=0 AND r.next_retry_at&lt;=UTC_TIMESTAMP(3)))
+        ORDER BY COALESCE(r.next_retry_at,o.pay_expire_at),o.id LIMIT 100
+    </select>
+
+    <insert id="register">
+        INSERT INTO rent_expiry_retry(tenant_id,order_id,next_retry_at)
+        VALUES (#{tenant},#{order},UTC_TIMESTAMP(3))
+        ON DUPLICATE KEY UPDATE id=id
+    </insert>
+
+    <update id="claim">
+        UPDATE rent_expiry_retry SET lease_token=#{token},
+            next_retry_at=DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 120 SECOND),
+            attempt_count=LEAST(attempt_count+1,#{limit}+1)
+        WHERE tenant_id=#{tenant} AND order_id=#{order} AND is_deleted=0 AND next_retry_at&lt;=UTC_TIMESTAMP(3)
+    </update>
+
+    <select id="lockAttempt" resultType="java.lang.Integer" useCache="false" flushCache="true">
+        SELECT attempt_count FROM rent_expiry_retry
+        WHERE tenant_id=#{tenant} AND order_id=#{order} AND lease_token=#{token}
+          AND is_deleted=0 AND next_retry_at&gt;UTC_TIMESTAMP(3) FOR UPDATE
+    </select>
+
+    <update id="finish">
+        UPDATE rent_expiry_retry SET lease_token=NULL,
+            next_retry_at=IF(#{retry} AND attempt_count&lt;#{limit},
+                DATE_ADD(UTC_TIMESTAMP(3),INTERVAL (30 * (1 &lt;&lt; attempt_count)) SECOND),NULL)
+        WHERE tenant_id=#{tenant} AND order_id=#{order} AND lease_token=#{token} AND is_deleted=0
+    </update>
+
+</mapper>

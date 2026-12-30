@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.fulfillment.ContractSigningMapper">
+    <select id="current" resultType="cn.iocoder.yudao.module.haiyu.api.fulfillment.ContractSigningApi$Signed">
+        SELECT sign_status,terms_snapshot,contract_no,signed_file_id IS NOT NULL FROM rent_contract
+        WHERE tenant_id=#{tenant} AND order_id=#{order} AND (order_revision_no=#{revision} OR sign_status=3) AND sign_status&lt;>4 AND is_deleted=0
+    </select>
+    <select id="template" resultType="cn.iocoder.yudao.module.haiyu.api.fulfillment.ContractSigningApi$Template">
+        SELECT t.id,t.provider_account_id,t.terms_snapshot,t.provider_template_ref,
+        SHA2(CAST(t.terms_snapshot AS CHAR),256) FROM rent_contract_template t
+        JOIN rent_rental_order o ON o.tenant_id=t.tenant_id AND o.store_id=t.store_id AND o.model_id=t.model_id
+        WHERE t.tenant_id=#{tenant} AND o.id=#{order} AND o.is_deleted=0 AND t.status=2 AND t.effective_at&lt;=UTC_TIMESTAMP(3) AND t.is_deleted=0
+        ORDER BY t.effective_at DESC,t.version_no DESC LIMIT 1
+    </select>
+    <select id="lockChanges" resultType="java.lang.Long">
+        SELECT id FROM rent_order_change WHERE tenant_id=#{tenant} AND order_id=#{order} AND status IN (1,2)
+        AND is_deleted=0 FOR UPDATE
+    </select>
+    <select id="lockContracts" resultType="java.lang.Long">
+        SELECT id FROM rent_contract WHERE tenant_id=#{tenant} AND order_id=#{order} AND sign_status&lt;>4 AND is_deleted=0 FOR UPDATE
+    </select>
+    <select id="snapshot" resultType="string">
+        SELECT JSON_OBJECT('number',order_no,'revision',current_revision_no,'vehicle',vehicle_id,
+        'startUtc',rent_start_at,'endUtc',rent_end_at,'payable',payable_cent,'deposit',deposit_cent)
+        FROM rent_rental_order WHERE tenant_id=#{tenant} AND id=#{order} AND current_revision_no=#{revision} AND status=2 AND is_deleted=0
+    </select>
+    <update id="reuse">
+        UPDATE rent_contract SET contract_no=#{request},template_id=#{form.id},order_revision_no=#{revision},provider_account_id=#{form.account},
+        terms_snapshot=#{form.text},sign_status=1,provider_ref=NULL,draft_file_id=NULL
+        WHERE tenant_id=#{tenant} AND order_id=#{order} AND sign_status=4 AND signed_file_id IS NULL AND is_deleted=0
+    </update>
+    <insert id="insertContract">
+        INSERT INTO rent_contract(tenant_id,order_id,contract_no,template_id,order_revision_no,
+        provider_account_id,terms_snapshot) VALUES(#{tenant},#{order},#{request},#{form.id},#{revision},#{form.account},#{form.text})
+    </insert>
+    <select id="valid" resultType="int">
+        SELECT COUNT(*) FROM rent_contract c JOIN rent_rental_order o
+        ON o.tenant_id=c.tenant_id AND o.id=c.order_id AND o.current_revision_no=c.order_revision_no
+        WHERE c.tenant_id=#{tenant} AND c.contract_no=#{request} AND c.sign_status IN (1,2)
+        AND o.status=2 AND o.is_deleted=0 AND c.is_deleted=0 AND o.id=#{order} AND o.customer_id=#{customer} AND c.provider_account_id=#{account}
+    </select>
+    <update id="reject">
+        UPDATE rent_contract SET sign_status=4 WHERE tenant_id=#{tenant} AND contract_no=#{request} AND sign_status IN (1,2) AND is_deleted=0 AND order_id=#{order} AND provider_account_id=#{account}
+    </update>
+    <update id="pending">
+        UPDATE rent_contract SET sign_status=2 WHERE tenant_id=#{tenant} AND contract_no=#{request} AND sign_status=1 AND is_deleted=0 AND order_id=#{order} AND provider_account_id=#{account}
+    </update>
+    <update id="archive">
+        UPDATE rent_contract c JOIN rent_rental_order o ON o.tenant_id=c.tenant_id AND o.id=c.order_id
+        SET c.sign_status=3,c.provider_ref=#{reference},c.signed_file_id=#{file},c.signed_at=UTC_TIMESTAMP(3)
+        WHERE c.tenant_id=#{tenant} AND c.contract_no=#{request} AND c.provider_account_id=#{account} AND c.sign_status IN (1,2)
+        AND c.order_revision_no=o.current_revision_no AND o.status=2 AND o.customer_id=#{customer} AND c.is_deleted=0 AND o.id=#{order} AND o.is_deleted=0
+    </update>
+    <select id="pendingDispatch" resultType="long">
+        SELECT o.id FROM rent_rental_order o JOIN rent_contract c
+        ON c.tenant_id=o.tenant_id AND c.order_id=o.id AND (c.order_revision_no=o.current_revision_no OR EXISTS (
+        SELECT 1 FROM rent_order_change a JOIN sys_file_link l
+        ON l.tenant_id=a.tenant_id AND l.entity_type='RENT_CHANGE' AND l.entity_id=a.id
+        JOIN sys_file x ON x.tenant_id=l.tenant_id AND x.id=l.file_id
+        WHERE a.tenant_id=o.tenant_id AND a.order_id=o.id AND a.to_revision_no=o.current_revision_no
+        AND a.status=3 AND a.is_deleted=0 AND l.purpose_code='SIGNED' AND l.is_deleted=0
+        AND x.expires_at IS NULL AND x.content_type='application/pdf' AND x.status=2 AND x.security_level>=3 AND x.is_deleted=0))
+        JOIN sys_file f ON f.tenant_id=c.tenant_id AND f.id=c.signed_file_id
+        WHERE o.tenant_id=#{tenant} AND o.id>#{cursor} AND o.status=2 AND o.origin_type IN (1,2) AND o.is_deleted=0
+        AND c.sign_status=3 AND c.is_deleted=0 AND f.status=2 AND f.is_deleted=0
+        AND f.expires_at IS NULL AND f.security_level>=3 AND f.content_type='application/pdf'
+        AND NOT EXISTS (SELECT 1 FROM rent_fulfillment_task t WHERE t.tenant_id=o.tenant_id
+        AND t.order_id=o.id AND t.task_type IN (1,2) AND t.is_deleted=0)
+        ORDER BY o.id LIMIT 100
+    </select>
+
+    <select id="countSignedForPickup" resultType="java.lang.Integer" useCache="false" flushCache="true">
+        SELECT COUNT(*) FROM rent_contract c JOIN rent_rental_order o
+          ON c.tenant_id=o.tenant_id AND c.order_id=o.id AND (c.order_revision_no=o.current_revision_no OR EXISTS (
+        SELECT 1 FROM rent_order_change a JOIN sys_file_link l
+          ON l.tenant_id=a.tenant_id AND l.entity_type='RENT_CHANGE' AND l.entity_id=a.id
+        JOIN sys_file x ON x.tenant_id=l.tenant_id AND x.id=l.file_id
+        WHERE a.tenant_id=o.tenant_id AND a.order_id=o.id AND a.to_revision_no=o.current_revision_no
+          AND a.status=3 AND a.is_deleted=0 AND l.purpose_code='SIGNED' AND l.is_deleted=0
+          AND x.content_type='application/pdf' AND x.status=2 AND x.security_level&gt;=3 AND x.is_deleted=0))
+        WHERE c.tenant_id=#{tenant} AND c.order_id=#{orderId} AND c.sign_status=3 AND c.is_deleted=0
+          AND o.rent_start_at&lt;=UTC_TIMESTAMP(3) AND o.rent_end_at&gt;UTC_TIMESTAMP(3)
+    </select>
+
+    <select id="countAmendments" resultType="java.lang.Integer" useCache="false" flushCache="true">
+        SELECT COUNT(*) FROM sys_file_link l JOIN sys_file f ON l.tenant_id=f.tenant_id AND l.file_id=f.id
+        WHERE l.tenant_id=#{tenant} AND l.entity_type='RENT_CHANGE' AND l.entity_id=#{changeId} AND l.purpose_code='SIGNED'
+          AND l.is_deleted=0 AND f.status=2 AND f.security_level&gt;=3 AND f.content_type='application/pdf'
+          AND f.is_deleted=0 AND ISNULL(f.expires_at)
+    </select>
+
+    <insert id="registerChange">
+        INSERT INTO sys_channel_receipt(tenant_id,job_key,service_type,account_id,version_ref,action_code,amount_cent)
+        SELECT c.tenant_id,CONCAT('change:',c.id),'SIGN',a.id,a.secret_ref,
+            IF(c.change_type=6,'VOID','AMEND'),ABS(c.amount_diff_cent)
+        FROM rent_order_change c JOIN rent_contract k ON k.tenant_id=c.tenant_id AND k.order_id=c.order_id
+        JOIN rent_rental_order o ON o.tenant_id=c.tenant_id AND o.id=c.order_id
+          AND o.current_revision_no=c.from_revision_no AND o.is_deleted=0
+        JOIN sys_provider_account a ON a.tenant_id=k.tenant_id AND a.id=k.provider_account_id
+        WHERE c.tenant_id=#{tenant} AND c.id=#{changeId} AND c.status=2 AND c.is_deleted=0
+          AND <include refid="cn.iocoder.yudao.module.haiyu.dal.mysql.fulfillment.AgreementCallbackMapper.currentContract"/>
+          AND k.sign_status=3 AND k.is_deleted=0 AND a.is_deleted=0
+    </insert>
+
+    <select id="selectVehicles" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM fleet_vehicle WHERE tenant_id=#{tenant} AND store_id=#{store} AND model_id=#{model} AND is_deleted=0 FOR UPDATE
+    </select>
+    <update id="disableTemplate">
+        UPDATE rent_contract_template SET status=3 WHERE tenant_id=#{tenant} AND store_id=#{store} AND model_id=#{model} AND status=2
+    </update>
+    <insert id="insertTemplate">
+        INSERT INTO rent_contract_template(tenant_id,store_id,model_id,template_code,version_no,provider_account_id,
+            provider_template_ref,terms_snapshot,effective_at,status)
+        VALUES(#{tenant},#{store},#{model},#{number},1,#{route},#{reference},JSON_OBJECT('text',#{text}),UTC_TIMESTAMP(3),2)
+    </insert>
+</mapper>

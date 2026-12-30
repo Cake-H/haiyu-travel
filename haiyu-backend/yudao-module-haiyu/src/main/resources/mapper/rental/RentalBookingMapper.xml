@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalBookingMapper">
+
+    <select id="lockQuote" resultType="java.lang.String" useCache="false" flushCache="true">
+        SELECT quote_snapshot FROM rent_quote
+        WHERE tenant_id=#{tenant} AND store_id=#{store} AND id=#{quote} AND currency_code='CNY' AND ISNULL(customer_id) AND is_deleted=0 FOR UPDATE
+    </select>
+
+    <select id="lockExisting" resultType="java.lang.String" useCache="false" flushCache="true">
+        SELECT CASE WHEN is_deleted=0 AND store_id=#{store} AND origin_type=2 AND currency_code='CNY'
+            AND EXISTS (SELECT 1 FROM cust_customer c WHERE c.tenant_id=#{tenant}
+                AND c.id=rent_rental_order.customer_id AND c.member_user_id=#{member}
+                AND c.status=1 AND c.is_deleted=0) THEN order_no ELSE '' END
+        FROM rent_rental_order WHERE tenant_id=#{tenant} AND quote_id=#{quote} FOR UPDATE
+    </select>
+
+    <select id="isValid" resultType="java.lang.Boolean" useCache="false" flushCache="true">
+        SELECT valid_until&gt;UTC_TIMESTAMP(3) FROM rent_quote WHERE tenant_id=#{tenant} AND id=#{quote} AND is_deleted=0
+    </select>
+
+    <insert id="insertOrder" useGeneratedKeys="true" keyProperty="key.id">
+        INSERT INTO rent_rental_order(tenant_id,order_no,customer_id,store_id,return_store_id,model_id,
+            vehicle_id,origin_type,pickup_type,return_type,rent_start_at,rent_end_at,pay_expire_at,
+            status,payable_cent,deposit_cent,currency_code,quote_id,gmt_create,gmt_modified)
+        VALUES(#{tenant},#{number},#{customer},#{store},#{store},#{model},#{vehicle},#{origin},#{pickup},1,#{start},#{end},DATE_ADD(UTC_TIMESTAMP(3),INTERVAL #{holdMinutes} MINUTE),#{status},#{payable},#{deposit},'CNY',#{quote},UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))
+    </insert>
+
+    <insert id="insertExtra">
+        INSERT INTO rent_order_item(tenant_id,order_id,revision_no,line_no,fee_type,direction,
+            service_option_id,amount_cent,remark) VALUES(#{tenant},#{orderId},1,#{line},4,1,#{optionId},#{amount},#{name})
+    </insert>
+
+    <insert id="insertFee">
+        INSERT INTO rent_order_item(tenant_id,order_id,revision_no,line_no,fee_type,direction,
+            service_date,coupon_id,amount_cent,remark) VALUES(#{tenant},#{orderId},#{revision},#{line},#{type},#{direction},#{date},#{coupon},#{amount},#{remark})
+    </insert>
+
+    <insert id="insertInitialRevision">
+        INSERT INTO rent_order_revision(tenant_id,order_id,revision_no,quote_id,staff_id,contact_cipher,
+            contact_mobile_digest,pickup_location_cipher,terms_version,agreed_at,amount_snapshot,
+            rule_snapshot,fulfillment_snapshot)
+        VALUES(#{tenant},#{orderId},1,#{quote},#{staff},#{contact},#{digest},NULL,'store-v1',UTC_TIMESTAMP(3),
+            JSON_OBJECT('payable',#{payable},'deposit',#{deposit}),'[]',JSON_OBJECT('vehicle',#{vehicle}))
+    </insert>
+
+    <select id="lockCancelable" resultType="java.lang.Integer" useCache="false" flushCache="true">
+        SELECT status FROM rent_rental_order WHERE tenant_id=#{tenant} AND store_id=#{store} AND id=#{orderId} AND origin_type IN (1,2)
+            AND (#{actorType}&lt;&gt;2 OR (customer_id=#{actor} AND status IN (1,8)))
+            AND quote_id IS NOT NULL AND is_deleted=0 FOR UPDATE
+    </select>
+
+    <update id="cancel">
+        UPDATE rent_rental_order SET status=8,row_version=row_version+1
+        WHERE tenant_id=#{tenant} AND id=#{orderId} AND status=#{state} AND row_version=#{version} AND is_deleted=0 AND (#{manual}=1 OR pay_expire_at&lt;=UTC_TIMESTAMP(3))
+          AND NOT EXISTS(SELECT 1 FROM fin_payment WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND is_deleted=0 AND status IN (1,2,3))
+          AND NOT EXISTS(SELECT 1 FROM fin_deposit WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND is_deleted=0 AND status&lt;&gt;1
+              AND NOT (deposit_mode=2 AND status=2))
+          AND NOT EXISTS(SELECT 1 FROM rent_contract WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND sign_status IN (2,3) AND is_deleted=0)
+    </update>
+
+    <select id="selectCoupons" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalBookingMapper$UsedCoupon" useCache="false" flushCache="true">
+        SELECT DISTINCT i.coupon_id, c.member_user_id
+        FROM rent_order_item i
+        JOIN rent_rental_order o ON o.tenant_id = i.tenant_id AND o.id = i.order_id
+        LEFT JOIN cust_customer c ON c.tenant_id = o.tenant_id AND c.id = o.customer_id AND c.is_deleted = 0
+        WHERE i.tenant_id = #{tenant} AND i.order_id = #{orderId} AND i.coupon_id IS NOT NULL
+    </select>
+
+    <select id="selectHoldMinutes" resultType="int">
+        SELECT JSON_UNQUOTE(JSON_EXTRACT(config_value,'$.value')) FROM sys_config
+        WHERE tenant_id=#{tenant} AND store_id IN (0,#{store}) AND config_key='order.payment_hold_minutes'
+          AND is_deleted=0 ORDER BY store_id DESC LIMIT 1
+    </select>
+</mapper>

@@ -1,0 +1,59 @@
+"""Independent audit SQL only, disposable MySQL, runs from yudao-module-haiyu/target."""
+from pathlib import Path
+import runpy
+import tempfile
+from xml.etree import ElementTree
+module = Path(__file__).resolve().parents[1]
+helpers = runpy.run_path(str(module/'scripts/test_report_recovery.py'))
+mapper = ElementTree.parse(module/'src/main/resources/mapper/report/BusinessReportMapper.xml')
+
+
+def render(name):
+    statement = mapper.find(f"select[@id='{name}']")
+    periods = statement.find("foreach")
+    sql = statement.text + periods.text + periods.tail
+    parameters = {"tenant": "10", "store": "2", "period.day": "'2026-02-01'",
+                  "start": "'2026-01-31 16:00'", "end": "'2026-02-01 16:00'", "period.end": "'2026-02-01 16:00'"}
+    for key, literal in parameters.items():
+        sql = sql.replace("#{" + key + "}", literal)
+    assert '#{' not in sql
+    return sql
+
+
+def audit(args, env):
+    helpers["STORE"]["prepare"](args, env)
+
+    def query(sql):
+        return helpers["query"](args, env, sql).decode().strip()
+
+    schema = (module.parents[1]/'haiyu_travel_init.sql').read_text(encoding='utf8')
+    start = schema.index('CREATE TABLE IF NOT EXISTS rent_rental_order (')
+    query('RENAME TABLE rent_rental_order TO original_fixture')
+    query(schema[start:schema.index(';', start)+1])
+    insert = """INSERT INTO rent_rental_order(tenant_id,store_id,return_store_id,customer_id,model_id,vehicle_id,
+              origin_type,pickup_type,return_type,rent_start_at,rent_end_at,pay_expire_at,payable_cent,deposit_cent,
+              order_no,currency_code"""
+    values = ") VALUES(10,2,2,1,1,1,1,1,1,'2026-02-03','2026-02-05','2026-02-02',"
+    for currency, amount in [('CNY', 100), ('USD', 200)]:
+        query(insert + ',gmt_create' + values + f"{amount},0,'{currency}','{currency}','2026-02-01 12:00')")
+    print('reference cents', query('SELECT currency_code,SUM(payable_cent) FROM rent_rental_order GROUP BY currency_code'))
+    print('order projection', query(render('selectOrders')))
+    print('before rebind', query('SELECT id FROM org_store WHERE tenant_id=10 AND org_id=12 AND id=2'))
+    query('UPDATE org_store SET org_id=11 WHERE tenant_id=10 AND id=2')
+    print('visible after rebind', query('SELECT COUNT(*) FROM org_store WHERE tenant_id=10 AND org_id=12 AND id=2'))
+    query("""INSERT INTO fin_fund_ledger(tenant_id,ledger_no,store_id,order_id,source_type,source_id,source_line_no,
+          account_type,direction,amount_cent,booked_at) VALUES(10,'REBIND',2,1,1,200,1,1,1,99,'2026-02-01 13:00')""")
+    print('projection with prior scope',query(render('selectFunds')))
+    for zone in ('+00:00', '+08:00'):
+        print(zone,query("SET time_zone='"+zone+"'; SET timestamp=UNIX_TIMESTAMP('2026-02-01 12:00:00')"
+                         + ("+28800" if zone=='+08:00' else "") + ";"
+                         + insert + values + "500,0,'TZ"+zone+"','CNY');"
+                         + "SELECT UTC_TIMESTAMP(),gmt_create,DATE(gmt_create + INTERVAL 8 HOUR) FROM rent_rental_order WHERE order_no='TZ"+zone+"'"))
+    query("""INSERT INTO fin_fund_ledger(tenant_id,ledger_no,store_id,order_id,source_type,source_id,source_line_no,
+          account_type,direction,amount_cent,booked_at) VALUES(10,'UNMAPPED',2,1,1,201,1,6,1,123,'2026-02-01 13:00')""")
+    print('after unmapped +123',query(render('selectFunds')))
+
+
+if __name__ == '__main__':
+    with tempfile.TemporaryDirectory(prefix='haiyu-review-') as temp:
+        helpers['MYSQL']['run'](temp, audit)

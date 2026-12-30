@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalChangeMapper">
+
+    <select id="selectPending" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM rent_order_change WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND status IN (1,2) AND is_deleted=0
+    </select>
+
+    <select id="selectSource" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalChangeMapper$SourceRow" useCache="false" flushCache="true">
+        SELECT c.member_user_id,q.quote_snapshot,r.pickup_location_cipher,r.quote_id,r.rule_snapshot
+        FROM rent_order_revision r JOIN rent_quote q ON q.currency_code='CNY' AND q.tenant_id=r.tenant_id AND q.id=r.quote_id
+        JOIN cust_customer c ON c.tenant_id=r.tenant_id AND c.id=#{customer}
+        WHERE r.tenant_id=#{tenant} AND r.order_id=#{orderId} AND r.revision_no=#{revision}
+          AND (q.customer_id IS NULL OR q.customer_id=#{customer}) AND c.is_deleted=0 AND c.status=1 AND q.is_deleted=0 AND r.is_deleted=0
+    </select>
+
+    <select id="selectExpiredCredit" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT d.id FROM fin_deposit d JOIN cust_credit_eval e
+          ON d.tenant_id=e.tenant_id AND d.credit_eval_id=e.id
+        WHERE d.tenant_id=#{tenant} AND d.order_id=#{orderId} AND d.status=2 AND d.deposit_mode=2
+          AND d.is_deleted=0 AND e.is_deleted=0
+          AND (ISNULL(e.valid_until) OR e.valid_until&lt;#{end})
+    </select>
+
+    <select id="selectPayments" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM fin_payment WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND status IN (1,2,3) AND is_deleted=0
+    </select>
+
+    <insert id="insertRevision">
+        INSERT INTO rent_order_revision(tenant_id,order_id,revision_no,quote_id,staff_id,contact_cipher,
+            contact_mobile_digest,pickup_location_cipher,terms_version,agreed_at,amount_snapshot,
+            rule_snapshot,fulfillment_snapshot)
+        SELECT tenant_id,order_id,#{next},#{quote},#{actor},contact_cipher,contact_mobile_digest,#{address},terms_version,UTC_TIMESTAMP(3),
+            #{amount},rule_snapshot,JSON_SET(fulfillment_snapshot,'$.vehicle',#{vehicle}) FROM rent_order_revision
+        WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND revision_no=#{previous}
+    </insert>
+
+    <insert id="insertExtra">
+        INSERT INTO rent_order_item(tenant_id,order_id,revision_no,line_no,fee_type,direction,
+            service_option_id,amount_cent,remark) VALUES(#{tenant},#{orderId},#{revision},#{line},4,1,#{optionId},#{amount},#{name})
+    </insert>
+
+    <update id="updateUnpaid">
+        UPDATE rent_rental_order SET vehicle_id=#{vehicle},rent_start_at=#{start},rent_end_at=#{end},pickup_type=#{pickup},current_revision_no=#{next},
+            payable_cent=#{total},status=#{nextStatus},row_version=row_version+1 WHERE tenant_id=#{tenant} AND id=#{orderId} AND status=1
+            AND row_version=#{version} AND is_deleted=0 AND current_revision_no=#{previous} AND pay_expire_at&gt;UTC_TIMESTAMP(3)
+    </update>
+
+    <select id="lockPending" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalChangeMapper$PendingRow" useCache="false" flushCache="true">
+        SELECT o.id,o.customer_id,o.store_id,o.vehicle_id,o.status,o.current_revision_no,o.payable_cent,
+               o.deposit_cent,o.quote_id,c.change_type,c.amount_diff_cent,c.to_revision_no
+        FROM rent_order_change c JOIN rent_rental_order o ON c.tenant_id=o.tenant_id AND c.order_id=o.id
+        WHERE c.tenant_id=#{tenant} AND c.id=#{changeId} AND c.status=2 AND c.is_deleted=0 AND o.is_deleted=0
+          AND c.from_revision_no=o.current_revision_no AND o.status BETWEEN 2 AND 4 FOR UPDATE
+    </select>
+
+    <select id="sumPayments" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT COALESCE(SUM(amount_cent),0) FROM fin_payment WHERE tenant_id=#{tenant} AND order_id=#{orderId}
+          AND change_id=#{changeId} AND status=3 AND is_deleted=0
+    </select>
+
+    <select id="sumRefunds" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT COALESCE(SUM(refund_cent),0) FROM fin_refund WHERE tenant_id=#{tenant} AND order_id=#{orderId}
+          AND change_id=#{changeId} AND status=4 AND is_deleted=0
+    </select>
+
+    <select id="lockContracts" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM rent_contract WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND sign_status NOT IN (4,5) AND is_deleted=0
+        FOR UPDATE
+    </select>
+
+    <select id="selectDeposits" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM fin_deposit WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND status NOT IN (4,6) AND is_deleted=0
+    </select>
+
+    <update id="cancelPaid">
+        UPDATE rent_rental_order SET status=8,row_version=row_version+1 WHERE tenant_id=#{tenant} AND id=#{orderId}
+          AND status=#{status} AND current_revision_no=#{revision} AND row_version=#{version} AND is_deleted=0
+    </update>
+
+
+    <update id="activate">
+        UPDATE rent_order_change SET status=3 WHERE tenant_id=#{tenant} AND id=#{changeId} AND status=2
+    </update>
+
+    <select id="selectRevision" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalChangeMapper$RevisionRow" useCache="false" flushCache="true">
+        SELECT q.quote_snapshot,r.pickup_location_cipher IS NOT NULL FROM rent_order_revision r
+        JOIN rent_quote q ON q.currency_code='CNY' AND r.tenant_id=q.tenant_id AND r.quote_id=q.id
+        WHERE r.tenant_id=#{tenant} AND r.order_id=#{orderId} AND r.revision_no=#{revision}
+          AND (q.customer_id IS NULL OR q.customer_id=#{customer}) AND q.store_id=#{store} AND q.is_deleted=0 AND r.is_deleted=0
+    </select>
+
+    <select id="lockVehicle" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM fleet_vehicle WHERE tenant_id=#{tenant} AND store_id=#{store} AND id=#{vehicle} AND is_deleted=0
+        <choose>
+            <when test="requireAvailableNow">AND status=1</when>
+            <when test="rentingSameCar">AND status=2</when>
+            <otherwise>AND status IN (1,2,3)</otherwise>
+        </choose>
+        <if test="requireRentable">AND is_rentable=1</if>
+        FOR UPDATE
+    </select>
+
+    <select id="selectOrderId" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT order_id FROM rent_order_change WHERE tenant_id=#{tenant} AND id=#{id} AND is_deleted=0
+    </select>
+
+    <update id="updatePaid">
+        UPDATE rent_rental_order SET vehicle_id=#{vehicle},rent_start_at=#{start},rent_end_at=#{end},pickup_type=#{pickup},current_revision_no=#{next},
+          payable_cent=#{payable},row_version=row_version+1 WHERE tenant_id=#{tenant} AND id=#{orderId}
+          AND status=#{status} AND current_revision_no=#{revision} AND row_version=#{version} AND is_deleted=0
+    </update>
+
+
+
+    <select id="selectTiers" resultType="java.lang.String" useCache="false" flushCache="true">
+        SELECT config_value FROM sys_config WHERE tenant_id=#{tenant} AND store_id IN (0,#{store})
+        AND config_key='order.cancel_tiers' AND is_deleted=0 ORDER BY store_id DESC LIMIT 1
+    </select>
+
+    <select id="selectHours" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT TIMESTAMPDIFF(HOUR,UTC_TIMESTAMP(3),rent_start_at) FROM rent_rental_order
+        WHERE tenant_id=#{tenant} AND id=#{orderId} AND is_deleted=0
+    </select>
+
+    <select id="nextRevision" resultType="java.lang.Integer" useCache="false" flushCache="true">
+        SELECT GREATEST(#{revision},COALESCE(MAX(to_revision_no),0))+1 FROM rent_order_change
+        WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND is_deleted=0
+    </select>
+
+    <insert id="insertChange" useGeneratedKeys="true" keyProperty="key.id">
+        INSERT INTO rent_order_change(tenant_id,change_no,order_id,from_revision_no,to_revision_no,
+            quote_id,change_type,amount_diff_cent,penalty_cent,change_snapshot,staff_id,reason,status)
+        VALUES(#{tenant},#{number},#{orderId},#{previous},#{next},#{quote},#{type},#{difference},#{penalty},#{snapshot},#{actor},#{reason},#{status})
+    </insert>
+
+    <select id="lockWithdrawal" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalChangeMapper$Withdrawal"
+            useCache="false" flushCache="true">
+        SELECT id,status FROM rent_order_change
+        WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND change_no=#{number}
+          AND staff_id &lt;=&gt; #{staff} AND is_deleted=0 FOR UPDATE
+    </select>
+
+    <select id="lockSwapVehicles" resultType="long" useCache="false" flushCache="true">
+        SELECT id FROM fleet_vehicle WHERE tenant_id=#{tenant} AND store_id=#{store} AND model_id=#{model}
+          AND id IN (#{source},#{target}) AND is_deleted=0
+        ORDER BY id FOR UPDATE
+    </select>
+    <update id="declineChange">
+        UPDATE rent_order_change c SET c.status=4 WHERE c.tenant_id=#{tenant} AND c.id=#{id} AND c.status=#{expected}
+        AND c.is_deleted=0 AND NOT EXISTS(SELECT 1 FROM fin_payment p WHERE p.tenant_id=c.tenant_id
+          AND p.change_id=c.id AND p.status IN (1,2,3) AND p.is_deleted=0)
+        AND NOT EXISTS(SELECT 1 FROM fin_refund r WHERE r.tenant_id=c.tenant_id
+          AND r.change_id=c.id AND r.status NOT IN (1,6) AND r.is_deleted=0)
+    </update>
+
+
+</mapper>

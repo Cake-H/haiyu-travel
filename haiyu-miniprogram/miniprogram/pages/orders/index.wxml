@@ -1,0 +1,20 @@
+<scroll-view class="status-rail" scroll-x show-scrollbar="{{false}}" scroll-into-view="{{'status'+status}}" scroll-with-animation>
+  <view wx:for="{{states}}" wx:key="*this" id="status{{index}}" data-index="{{index}}" class="status-option {{status===index?'current':''}}" bindtap="change">{{item}}</view>
+</scroll-view>
+<view class="screen history">
+  <view class="panel" wx:if="{{store}}">
+    <picker range="{{periods}}" value="{{range}}" bindchange="range"><view class="row">用车时间<text class="gold">{{periods[range]}} ⌄</text></view></picker>
+    <view class="row"><input class="field flex" maxlength="40" placeholder="完整车牌、手机号或订单号" bindinput="input" bindconfirm="retry"/>
+      <button class="outline small" bindtap="retry">查询</button></view>
+  </view>
+  
+  <view class="panel tap" wx:for="{{list}}" wx:key="number" data-no="{{item.number}}" bindtap="detail">
+    <view class="row"><text class="title flex">{{item.name}}</text><text class="gold">{{item.exception?'异常 · ':''}}{{item.state}}</text></view>
+    <view class="station caption">{{item.store}} · {{item.delivery?'送车上门':'到店自取'}}</view>
+    <view class="route"><view><text>取车</text>{{item.start}}</view><view><text>还车</text>{{item.end}}</view></view>
+    <view class="row space"><text class="price">{{item.total}}</text><text class="gold">查看详情　›</text></view>
+  </view>
+  <view wx:if="{{loading}}" class="empty">正在加载…</view>
+  <view wx:elif="{{error}}" class="error" bindtap="retry">{{error}} · 点击重试</view>
+  <view wx:elif="{{!list.length}}" class="empty">当前没有符合条件的订单</view>
+</view>

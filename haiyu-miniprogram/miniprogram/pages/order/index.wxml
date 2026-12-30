@@ -1,0 +1,57 @@
+<view class="screen">
+  <view wx:if="{{loading}}" class="empty">正在核对订单…</view>
+  <view wx:elif="{{error}}" class="error" bindtap="load">{{error}} · 点击重试</view>
+  <block wx:elif="{{detail}}">
+    <view class="panel pass order-status">
+      <view class="row"><text class="heading gold">{{detail.order.state}}</text><text class="caption" bindtap="load">刷新状态 ↻</text></view>
+      <view class="caption" user-select>{{detail.order.number}}</view>
+    </view>
+    <view class="panel">
+      <view class="title">{{detail.order.name}}</view>
+      <view class="note space" wx:if="{{detail.delivery}}">{{detail.delivery}}</view>
+      <view class="line" wx:if="{{staff}}">{{detail.plate}}<text class="gold">{{detail.qualified?'客户证件已核验':'请复核客户证件'}}</text></view>
+      <view class="journey">
+        <view><text>取车</text>{{detail.order.start}}</view>
+        <view><text>还车</text>{{detail.order.end}}</view>
+      </view>
+      <view class="line">{{detail.order.store}}<text class="gold" wx:if="{{detail.order.phone}}" bindtap="call">联系门店</text></view>
+      <view class="note">{{detail.order.address}}　{{detail.order.guide}}</view>
+      <view class="line gold" bindtap="navigate">导航至门店　›</view>
+      <view class="note" wx:if="{{detail.order.status===3}}">请携带本人有效证件，核对车身四角、仪表、油电、里程与随车物品后再签字。</view>
+      <view class="line" wx:if="{{detail.point}}">送至 {{detail.point.address}}</view>
+    </view>
+    <view class="panel" wx:if="{{!staff && (detail.order.status===3 || detail.order.status===4)}}">
+      <view class="caption">仅在现场核对车况后向接单员工出示。有效期 10 分钟，刷新后旧码失效。</view>
+      <image wx:if="{{qr}}" src="{{qr}}" mode="aspectFit" style="width:100%;height:400rpx;margin-top:20rpx"/>
+      <button class="primary space" bindtap="issue" disabled="{{busy}}">{{qr?'刷新':'出示'}}{{detail.order.status===3?'取车码':'还车码'}}</button>
+    </view>
+    <view class="panel">
+      <view class="line" wx:if="{{!staff && detail.order.status===1}}" bindtap="route" data-page="contract">信用免押评估<text class="gold">查看条件　›</text></view>
+      <view wx:if="{{detail.order.status>=2 && detail.order.status<8}}" class="line" bindtap="route" data-page="contract">电子合同<text class="gold">预览与签约进度　›</text></view>
+      <view wx:if="{{detail.order.status<=4}}" class="line" bindtap="route" data-page="change">改期与取消<text class="gold">试算费用　›</text></view>
+      <view wx:if="{{detail.order.status>=2}}" class="line" bindtap="route" data-page="settlement">交接凭证与结算<text class="gold">费用 · 退押　›</text></view>
+      <view wx:if="{{detail.order.status>=4 && detail.order.status<8}}" class="line" bindtap="route" data-page="aftercare">违章与{{staff?'回访':'评价'}}<text class="gold">查看　›</text></view>
+      <view wx:if="{{!staff && detail.order.status===7}}" class="line" data-page="invoice" bindtap="route">电子发票<text class="gold">开票记录　›</text></view>
+      <view class="line" data-page="tickets" bindtap="route">{{staff?'门店工单':'咨询 · 投诉 · 救援'}}<text class="gold">查看　›</text></view>
+    </view>
+    <view class="panel">
+      <view class="title">费用明细</view>
+      <view class="line caption" wx:for="{{detail.lines}}" wx:key="index">{{item.day || ''}} {{item.label}}<text>{{item.text}}</text></view>
+      <view class="line">租赁合计<text class="price">{{detail.order.total}}</text></view>
+      <view class="line">另计押金<text>{{detail.order.security}}</text></view>
+      <block wx:if="{{detail.order.status===1}}">
+        <view class="line gold" bindtap="load">支付剩余时间<text>{{left}}</text></view>
+        <button wx:if="{{detail.paymentEnabled}}" class="primary space" bindtap="checkout" disabled="{{busy}}">微信支付 {{detail.payment}}</button>
+        <view wx:elif="{{!staff}}" class="note">暂不可支付。未发起收款的订单到期后自动释放库存。</view>
+      </block>
+    </view>
+    <view class="panel"><view class="title">订单进度</view><view class="line" wx:for="{{detail.events}}" wx:key="index">{{item.label}}<text class="caption">{{item.time}}</text></view></view>
+    <view class="panel" wx:if="{{staff && detail.order.status>=3 && detail.order.status<=6}}">
+      <picker range="{{types}}" value="{{type}}" bindchange="type"><view class="line">登记异常<text class="gold">{{types[type]}} ⌄</text></view></picker>
+      <textarea class="field" placeholder="填写时间、地点和情况" maxlength="500" bindinput="edit" value="{{note}}"/>
+      <button class="outline" bindtap="report" loading="{{busy}}">提交登记</button>
+    </view>
+    <button class="outline" wx:if="{{detail.order.cancellable}}" bindtap="cancel" disabled="{{busy}}">取消未支付订单</button>
+    <button class="primary" wx:if="{{!staff && detail.order.status>=7}}" bindtap="again">再次选车</button>
+  </block>
+</view>

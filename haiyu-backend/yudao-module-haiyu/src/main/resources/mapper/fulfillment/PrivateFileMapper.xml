@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.fulfillment.PrivateFileMapper">
+    <select id="selectPendingBackups" resultType="cn.iocoder.yudao.module.haiyu.dal.dataobject.fulfillment.PrivateFileDO">
+        SELECT f.id, f.object_key, f.file_size_byte FROM sys_file f LEFT JOIN sys_provider_dispatch d
+          ON d.tenant_id=f.tenant_id AND d.job_key=CONCAT('backup:',#{account},':',f.id)
+        WHERE f.tenant_id=#{tenant} AND f.provider_code='LOCAL_GCM' AND f.bucket_name='mini-private'
+          AND f.status=2 AND f.is_deleted=0 AND f.security_level>=3 AND f.expires_at IS NULL
+          AND (d.id IS NULL OR (d.is_done=0 AND d.attempts&lt;8 AND d.retry_at&lt;=UTC_TIMESTAMP(3)))
+        ORDER BY COALESCE(d.retry_at,f.gmt_create),f.id LIMIT 20
+    </select>
+    <select id="hasTask" resultType="boolean">
+        SELECT COUNT(*)=1 FROM rent_fulfillment_task
+        WHERE tenant_id=#{tenant} AND store_id=#{store} AND id=#{task}
+          AND assignee_staff_id=#{staff} AND is_deleted=0
+          AND (status=3 OR (status=4 AND EXISTS (
+            SELECT 1 FROM rent_handover h JOIN rent_rental_order o ON o.tenant_id=h.tenant_id AND o.id=h.order_id
+            WHERE h.tenant_id=#{tenant} AND h.store_id=#{store} AND h.task_id=#{task}
+              AND h.status=3 AND h.is_deleted=0 AND o.status IN (4,5) AND o.is_deleted=0
+              AND h.revision_no=(SELECT MAX(v.revision_no) FROM rent_handover v
+                  WHERE v.tenant_id=h.tenant_id AND v.task_id=h.task_id AND v.is_deleted=0))))
+    </select>
+    <select id="selectOrderFiles" resultType="long">
+        <choose>
+            <when test="type == 'HANDOVER'">
+                SELECT ELT(#{side}+1,front_left_file_id,front_right_file_id,rear_left_file_id,rear_right_file_id,
+                       dashboard_file_id,confirmation_file_id) FROM rent_handover
+                WHERE tenant_id=#{tenant} AND order_id=#{order} AND handover_no=#{receipt} AND is_deleted=0
+            </when>
+            <when test="type == 'AGREEMENT'">
+                SELECT l.file_id FROM rent_order_change c JOIN sys_file_link l
+                    ON l.tenant_id=c.tenant_id AND l.entity_type='RENT_CHANGE'
+                    AND l.entity_id=c.id AND l.purpose_code IN ('SIGNED','VOID')
+                WHERE c.tenant_id=#{tenant} AND c.order_id=#{order} AND c.change_no=#{receipt}
+                  AND c.status IN (2,3) AND c.is_deleted=0 AND l.is_deleted=0
+            </when>
+            <when test="type == 'INVOICE'">
+                SELECT file_id FROM fin_invoice WHERE tenant_id=#{tenant} AND order_id=#{order}
+                  AND customer_id=#{customer} AND request_no=#{receipt} AND status=3 AND is_deleted=0
+            </when>
+            <when test="type == 'CONTRACT'">
+                SELECT signed_file_id FROM rent_contract WHERE tenant_id=#{tenant}
+                  AND order_id=#{order} AND sign_status=3 AND is_deleted=0
+            </when>
+            <otherwise>SELECT NULL WHERE 1=0</otherwise>
+        </choose>
+    </select>
+
+    <select id="lockHandoverDigest" resultType="java.lang.String" useCache="false" flushCache="true">
+        SELECT HEX(f.content_digest) FROM sys_file f JOIN sys_file_link l
+          ON l.tenant_id=f.tenant_id AND l.file_id=f.id
+        WHERE f.tenant_id=#{tenant} AND f.id=#{file} AND f.is_deleted=0 AND l.is_deleted=0 AND f.status=2
+          AND f.provider_code='LOCAL_GCM' AND f.object_key LIKE CONCAT(#{prefix},'%') AND f.security_level=4
+          AND f.expires_at&gt;UTC_TIMESTAMP(3) AND l.entity_type='RENT_TASK' AND l.entity_id=#{task}
+          AND l.sort_no=#{slot} AND l.purpose_code='HANDOVER' FOR UPDATE
+    </select>
+
+    <update id="retainHandover">
+        UPDATE sys_file SET expires_at=NULL WHERE tenant_id=#{tenant} AND id=#{file} AND is_deleted=0 AND expires_at IS NOT NULL
+    </update>
+
+    <select id="selectPublicMedia" resultType="cn.iocoder.yudao.module.haiyu.api.fulfillment.PrivateFileApi$PublicMedia" useCache="false" flushCache="true">
+        SELECT a.media_type,f.object_key,a.hotspot_config FROM fleet_model_media a
+        JOIN sys_file f ON f.tenant_id=a.tenant_id AND f.id=a.file_id
+        JOIN fleet_car_model m ON m.tenant_id=a.tenant_id AND m.id=a.model_id
+        WHERE a.tenant_id=#{tenant} AND a.media_type IN (1,2) AND a.is_deleted=0 AND m.status=2 AND m.is_deleted=0
+          AND f.status=2 AND f.security_level=1 AND f.is_deleted=0 AND f.content_type IN ('image/jpeg','image/webp','image/png')
+          AND (ISNULL(f.expires_at) OR f.expires_at&gt;UTC_TIMESTAMP(3))
+          AND EXISTS(SELECT 1 FROM fleet_vehicle v WHERE v.tenant_id=a.tenant_id AND v.model_id=a.model_id
+            AND v.store_id=#{store} AND v.id=#{vehicle} AND v.is_deleted=0)
+        ORDER BY a.media_type,a.sort_no,a.id LIMIT 30
+    </select>
+</mapper>

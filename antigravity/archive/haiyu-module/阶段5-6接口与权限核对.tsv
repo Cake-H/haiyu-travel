@@ -1,0 +1,128 @@
+﻿请求方式和路径	阶段0-4控制器	阶段5-6控制器	方法声明授权（空白表示无该注解）	核对
+GET /haiyu/mini/care/history	MiniCareController	MiniCareController		一致
+GET /haiyu/mini/care/tickets	MiniCareController	MiniCareController		一致
+GET /haiyu/mini/care/violations	MiniCareController	MiniCareController		一致
+GET /haiyu/mini/cars	MiniRentalController	MiniRentalController	@PermitAll	一致
+GET /haiyu/mini/center/campaigns	MiniCenterController	MiniCenterController		一致
+GET /haiyu/mini/center/notices	MiniCenterController	MiniCenterController		一致
+GET /haiyu/mini/center/queue	MiniCenterController	MiniCenterController		一致
+GET /haiyu/mini/change/history	MiniChangeController	MiniChangeController		一致
+GET /haiyu/mini/channel/delivery	MiniChannelController	MiniChannelController		一致
+GET /haiyu/mini/channel/description	MiniChannelController	MiniChannelController		一致
+GET /haiyu/mini/channel/launch	MiniChannelController	MiniChannelController		一致
+GET /haiyu/mini/channel/notices	MiniChannelController	MiniChannelController		一致
+GET /haiyu/mini/channel/vehicle	MiniChannelController	MiniChannelController		一致
+GET /haiyu/mini/coupons	MiniRentalController	MiniRentalController		一致
+GET /haiyu/mini/file	MiniFileController	MiniFileController		一致
+GET /haiyu/mini/file/redeem	MiniFileController	MiniFileController		一致
+GET /haiyu/mini/fleet/faults	MiniFleetController	MiniFleetController		一致
+GET /haiyu/mini/fleet/pending	MiniFleetController	MiniFleetController		一致
+GET /haiyu/mini/me	MiniRentalController	MiniRentalController		一致
+GET /haiyu/mini/media	MiniRentalController	MiniRentalController	@PermitAll	一致
+GET /haiyu/mini/options	MiniRentalController	MiniRentalController		一致
+GET /haiyu/mini/order	MiniRentalController	MiniRentalController		一致
+GET /haiyu/mini/orders	MiniRentalController	MiniRentalController		一致
+GET /haiyu/mini/provider/contract	MiniProviderController	MiniProviderController		一致
+GET /haiyu/mini/provider/invoices	MiniProviderController	MiniProviderController		一致
+GET /haiyu/mini/provider/overview	MiniProviderController	MiniProviderController		一致
+GET /haiyu/mini/settlement/summary	MiniSettlementController	MiniSettlementController		一致
+GET /haiyu/mini/stores	MiniRentalController	MiniRentalController	@PermitAll	一致
+GET /haiyu/mini/work/operators	MiniWorkController	MiniWorkController		一致
+GET /haiyu/mini/work/order	MiniWorkController	MiniWorkController		一致
+GET /haiyu/mini/work/orders	MiniWorkController	MiniWorkController		一致
+GET /haiyu/mini/work/tasks	MiniWorkController	MiniWorkController		一致
+GET /haiyu/mini/work/vehicles	MiniWorkController	MiniWorkController		一致
+GET /haiyu/operations/orders	StoreOperationsController	StoreOperationsController	@PreAuthorize("@ss.hasPermission('haiyu:operations:order')")	一致
+GET /haiyu/operations/stock	StoreOperationsController	StoreOperationsController	@PreAuthorize("@ss.hasPermission('haiyu:operations:stock')")	一致
+GET /haiyu/operations/vehicles	StoreOperationsController	StoreOperationsController	@PreAuthorize("@ss.hasPermission('haiyu:operations:fleet')")	一致
+GET /haiyu/operations/workspace	WorkspaceController	WorkspaceController	@PreAuthorize("@ss.hasPermission('haiyu:store:query')")	一致
+GET /haiyu/platform/grants	PlatformOverviewController	PlatformOverviewController		一致
+GET /haiyu/platform/overview	PlatformOverviewController	PlatformOverviewController		一致
+GET /haiyu/provider/audit	ProviderAccountController	ProviderAccountController	@PreAuthorize("@ss.hasPermission('haiyu:provider:query')")	一致
+GET /haiyu/provider/catalog	ProviderAccountController	ProviderAccountController	@PreAuthorize("@ss.hasPermission('haiyu:provider:query')")	一致
+GET /haiyu/provider/page	ProviderAccountController	ProviderAccountController	@PreAuthorize("@ss.hasPermission('haiyu:provider:query')")	一致
+GET /haiyu/reports/orders	BusinessReportController	BusinessReportController	@PreAuthorize("@ss.hasPermission('haiyu:report:orders')")	一致
+GET /haiyu/reports/orders/export	BusinessReportController	BusinessReportController	@PreAuthorize("@ss.hasPermission('haiyu:report:orders')")	一致
+GET /haiyu/reports/payments	BusinessReportController	BusinessReportController	@PreAuthorize("@ss.hasPermission('haiyu:report:payment') and @ss.hasPermission('pay:order:query')" + " and @ss.hasPermission('pay:refund:query')")	一致
+GET /haiyu/reports/payments/export	BusinessReportController	BusinessReportController	@PreAuthorize("@ss.hasPermission('haiyu:report:payment') and @ss.hasPermission('pay:order:query')" + " and @ss.hasPermission('pay:refund:query')")	一致
+GET /haiyu/review/configuration	RentalReviewController	RentalReviewController	@PreAuthorize("@ss.hasPermission('haiyu:review:configure')")	一致
+GET /haiyu/review/jobs	ChannelTaskController	ChannelTaskController	@PreAuthorize("@ss.hasPermission('haiyu:review:dispatch') and @ss.hasPermission('haiyu:provider:update')")	一致
+GET /haiyu/review/list	RentalReviewController	RentalReviewController	@PreAuthorize("@ss.hasPermission('haiyu:review:query')")	一致
+GET /haiyu/review/photo	RentalReviewController	RentalReviewController	@PreAuthorize("@ss.hasPermission('haiyu:review:operate')")	一致
+GET /haiyu/store/get	StoreController	StoreController	@PreAuthorize("@ss.hasPermission('haiyu:store:query')")	一致
+GET /haiyu/store/page	StoreController	StoreController	@PreAuthorize("@ss.hasPermission('haiyu:store:query')")	一致
+GET /rental/booking/calendar	RentalBookingController	RentalBookingController	@PreAuthorize("@ss.hasPermission('rental:booking:query') and @ss.hasPermission('haiyu:operations:fleet')")	一致
+GET /rental/booking/coupons	RentalBookingController	RentalBookingController	@PreAuthorize("@ss.hasPermission('rental:booking:create') and @ss.hasPermission('member:user:query')" + " and @ss.hasPermission('haiyu:operations:order') and @ss.hasPermission('haiyu:operations:fleet') and @ss.hasPermission('promotion:coupon:query')")	一致
+GET /rental/booking/vehicles	RentalBookingController	RentalBookingController	@PreAuthorize("@ss.hasPermission('rental:booking:query') and @ss.hasPermission('haiyu:operations:fleet')")	一致
+POST /haiyu/mini/book	MiniRentalController	MiniRentalController		一致
+POST /haiyu/mini/cancel	MiniRentalController	MiniRentalController		一致
+POST /haiyu/mini/care/create	MiniCareController	MiniCareController		一致
+POST /haiyu/mini/care/customer	MiniCareController	MiniCareController		一致
+POST /haiyu/mini/care/follow	MiniCareController	MiniCareController		一致
+POST /haiyu/mini/care/reply	MiniCareController	MiniCareController		一致
+POST /haiyu/mini/care/review	MiniCareController	MiniCareController		一致
+POST /haiyu/mini/care/violation	MiniCareController	MiniCareController		一致
+POST /haiyu/mini/center/read	MiniCenterController	MiniCenterController		一致
+POST /haiyu/mini/change/preview	MiniChangeController	MiniChangeController		一致
+POST /haiyu/mini/change/submit	MiniChangeController	MiniChangeController		一致
+POST /haiyu/mini/change/withdraw		MiniChangeController		新增
+POST /haiyu/mini/channel/address	MiniChannelController	MiniChannelController		一致
+POST /haiyu/mini/channel/receipt	ChannelReceiptController	ChannelReceiptController	@PermitAll	一致
+POST /haiyu/mini/channel/send	MiniChannelController	MiniChannelController		一致
+POST /haiyu/mini/code	MiniHandoverController	MiniHandoverController		一致
+POST /haiyu/mini/code/correction		MiniHandoverController		新增
+POST /haiyu/mini/file/grant	MiniFileController	MiniFileController		一致
+POST /haiyu/mini/fleet/apply	MiniFleetController	MiniFleetController		一致
+POST /haiyu/mini/fleet/attachment	MiniFleetController	MiniFleetController		一致
+POST /haiyu/mini/fleet/key	MiniFleetController	MiniFleetController		一致
+POST /haiyu/mini/fleet/maintain	MiniFleetController	MiniFleetController		一致
+POST /haiyu/mini/fleet/process	MiniFleetController	MiniFleetController		一致
+POST /haiyu/mini/fleet/register	MiniFleetController	MiniFleetController		一致
+POST /haiyu/mini/fleet/restore	MiniFleetController	MiniFleetController		一致
+POST /haiyu/mini/help/ask	MiniHelpController	MiniHelpController		一致
+POST /haiyu/mini/payment/notify	MiniPaymentController	MiniPaymentController	@PermitAll	一致
+POST /haiyu/mini/payment/refund-notify	MiniPaymentController	MiniPaymentController	@PermitAll	一致
+POST /haiyu/mini/payment/submit	MiniPaymentController	MiniPaymentController		一致
+POST /haiyu/mini/provider/confirm	MiniProviderController	MiniProviderController		一致
+POST /haiyu/mini/provider/credit	MiniProviderController	MiniProviderController		一致
+POST /haiyu/mini/provider/identity	MiniProviderController	MiniProviderController		一致
+POST /haiyu/mini/provider/invoice	MiniProviderController	MiniProviderController		一致
+POST /haiyu/mini/provider/rebind	MiniProviderController	MiniProviderController		一致
+POST /haiyu/mini/provider/sign	MiniProviderController	MiniProviderController		一致
+POST /haiyu/mini/provider/title	MiniProviderController	MiniProviderController		一致
+POST /haiyu/mini/quote	MiniRentalController	MiniRentalController		一致
+POST /haiyu/mini/session/restore	MiniSessionController	MiniSessionController	@PermitAll	一致
+POST /haiyu/mini/settlement/calculate	MiniSettlementController	MiniSettlementController		一致
+POST /haiyu/mini/settlement/confirm	MiniSettlementController	MiniSettlementController		一致
+POST /haiyu/mini/settlement/dispute	MiniSettlementController	MiniSettlementController		一致
+POST /haiyu/mini/work/accept	MiniWorkController	MiniWorkController		一致
+POST /haiyu/mini/work/assign	MiniWorkController	MiniWorkController		一致
+POST /haiyu/mini/work/handover	MiniHandoverController	MiniHandoverController		一致
+POST /haiyu/mini/work/incident	MiniWorkController	MiniWorkController		一致
+POST /haiyu/mini/work/photo	MiniHandoverController	MiniHandoverController		一致
+POST /haiyu/mini/work/search	MiniWorkController	MiniWorkController		一致
+POST /haiyu/platform/initialize-business	PlatformOverviewController	PlatformOverviewController		一致
+POST /haiyu/provider/create	ProviderAccountController	ProviderAccountController	@PreAuthorize("@ss.hasPermission('haiyu:provider:create')")	一致
+POST /haiyu/provider/verify	ProviderAccountController	ProviderAccountController	@PreAuthorize("@ss.hasPermission('haiyu:provider:update')")	一致
+POST /haiyu/review/apply	RentalReviewController	RentalReviewController	@PreAuthorize("@ss.hasPermission('haiyu:review:operate')")	一致
+POST /haiyu/review/cancellation	RentalReviewController	RentalReviewController	@PreAuthorize("@ss.hasPermission('haiyu:review:configure')")	一致
+POST /haiyu/review/decline	RentalReviewController	RentalReviewController	@PreAuthorize("@ss.hasPermission('haiyu:review:operate')")	一致
+POST /haiyu/review/finance	RentalRefundController	RentalRefundController	@PreAuthorize("@ss.hasPermission('haiyu:review:finance')")	一致
+POST /haiyu/review/first	RentalRefundController	RentalRefundController	@PreAuthorize("@ss.hasPermission('haiyu:review:first')")	一致
+POST /haiyu/review/handover/return		RentalReviewController	@PreAuthorize("@ss.hasPermission('haiyu:review:operate')")	新增
+POST /haiyu/review/operate	RentalReviewController	RentalReviewController	@PreAuthorize("@ss.hasPermission('haiyu:review:operate')")	一致
+POST /haiyu/review/rates	RentalReviewController	RentalReviewController	@PreAuthorize("@ss.hasPermission('haiyu:review:configure')")	一致
+POST /haiyu/review/refund	RentalRefundController	RentalRefundController	@PreAuthorize("@ss.hasPermission('haiyu:review:finance')")	一致
+POST /haiyu/review/retry	ChannelTaskController	ChannelTaskController	@PreAuthorize("@ss.hasPermission('haiyu:review:dispatch') and @ss.hasPermission('haiyu:provider:update')")	一致
+POST /haiyu/review/template	RentalReviewController	RentalReviewController	@PreAuthorize("@ss.hasPermission('haiyu:review:configure')")	一致
+POST /haiyu/store/create	StoreController	StoreController	@PreAuthorize("@ss.hasPermission('haiyu:store:create')")	一致
+POST /rental/booking/cancel	RentalBookingController	RentalBookingController	@PreAuthorize("@ss.hasPermission('rental:booking:cancel') and @ss.hasPermission('haiyu:operations:order')")	一致
+POST /rental/booking/create	RentalBookingController	RentalBookingController	@PreAuthorize("@ss.hasPermission('rental:booking:create') and @ss.hasPermission('member:user:query')" + " and @ss.hasPermission('haiyu:operations:order') and @ss.hasPermission('haiyu:operations:fleet')")	一致
+POST /rental/booking/member	RentalBookingController	RentalBookingController	@PreAuthorize("@ss.hasPermission('rental:member:create') and @ss.hasPermission('member:user:query')")	一致
+POST /rental/booking/preview	RentalBookingController	RentalBookingController	@PreAuthorize("@ss.hasPermission('rental:booking:create') and @ss.hasPermission('member:user:query')" + " and @ss.hasPermission('haiyu:operations:order') and @ss.hasPermission('haiyu:operations:fleet')")	一致
+POST /rental/booking/rates	RentalBookingController	RentalBookingController	@PreAuthorize("@ss.hasPermission('rental:price:publish')")	一致
+POST /rental/booking/vehicle	RentalBookingController	RentalBookingController	@PreAuthorize("@ss.hasPermission('rental:fleet:create') and @ss.hasPermission('product:spu:query')")	一致
+PUT /haiyu/platform/grants	PlatformOverviewController	PlatformOverviewController		一致
+PUT /haiyu/provider/credential	ProviderAccountController	ProviderAccountController	@PreAuthorize("@ss.hasPermission('haiyu:provider:update')")	一致
+PUT /haiyu/provider/status	ProviderAccountController	ProviderAccountController	@PreAuthorize("@ss.hasPermission('haiyu:provider:update')")	一致
+PUT /haiyu/store/update	StoreController	StoreController	@PreAuthorize("@ss.hasPermission('haiyu:store:update')")	一致

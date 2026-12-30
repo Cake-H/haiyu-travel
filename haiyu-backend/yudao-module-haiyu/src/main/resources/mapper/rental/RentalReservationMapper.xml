@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalReservationMapper">
+
+    <select id="selectOptions" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalReservationMapper$OptionRow" useCache="false" flushCache="true">
+        SELECT id,option_name,unit_price_cent,fee_type,description FROM rent_service_option
+        WHERE tenant_id=#{tenant} AND store_id=#{store} AND is_enabled=1 AND is_deleted=0 ORDER BY id
+    </select>
+
+    <insert id="insertSelection">
+        INSERT INTO rent_mini_selection(tenant_id,quote_id,staff_id,options_snapshot,contact_cipher)
+        VALUES(#{tenant},#{quote},#{employee},#{options},#{contact})
+    </insert>
+
+    <insert id="insertReservation">
+        INSERT INTO rent_mini_reservation(tenant_id,quote_id,customer_id,delivery_cipher,delivery_cent)
+        VALUES(#{tenant},#{quote},#{customer},#{address},#{fee})
+    </insert>
+
+    <select id="lockSelection" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalReservationMapper$SelectionRow" useCache="false" flushCache="true">
+        SELECT options_snapshot,contact_cipher,staff_id FROM rent_mini_selection
+        WHERE tenant_id=#{tenant} AND quote_id=#{quote} AND is_deleted=0 FOR UPDATE
+    </select>
+
+    <select id="selectStore" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT store_id FROM rent_quote WHERE tenant_id=#{tenant} AND id=#{quote} AND is_deleted=0
+    </select>
+
+    <select id="lockQuote" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalReservationMapper$QuoteRow" useCache="false" flushCache="true">
+        SELECT q.customer_id,q.store_id,q.quote_snapshot,q.valid_until&gt;UTC_TIMESTAMP(3),
+               r.delivery_cent,r.delivery_cipher
+        FROM rent_quote q JOIN rent_mini_reservation r
+          ON q.tenant_id=r.tenant_id AND q.id=r.quote_id AND q.customer_id=r.customer_id
+        JOIN cust_customer c ON c.tenant_id=q.tenant_id AND c.id=q.customer_id
+        WHERE q.tenant_id=#{tenant} AND q.id=#{quote} AND q.currency_code='CNY' AND q.is_deleted=0 AND c.member_user_id=#{member}
+          AND c.status=1 AND c.is_deleted=0 FOR UPDATE
+    </select>
+
+    <select id="selectNumbers" resultType="java.lang.String" useCache="false" flushCache="true">
+        SELECT CASE WHEN is_deleted=0 AND store_id=#{store} AND customer_id=#{customer}
+            AND currency_code='CNY' AND origin_type=IF(#{assisted},2,1) THEN order_no ELSE '' END
+        FROM rent_rental_order WHERE tenant_id=#{tenant} AND quote_id=#{quote} FOR UPDATE
+    </select>
+
+    <update id="acceptTerms">
+        UPDATE rent_mini_reservation SET agreement_version=#{terms},accepted_at=UTC_TIMESTAMP(3)
+        WHERE tenant_id=#{tenant} AND quote_id=#{quote}
+    </update>
+
+    <insert id="insertRevision">
+        INSERT INTO rent_order_revision(tenant_id,order_id,revision_no,quote_id,staff_id,contact_cipher,
+            contact_mobile_digest,pickup_location_cipher,terms_version,agreed_at,amount_snapshot,
+            rule_snapshot,fulfillment_snapshot)
+        SELECT tenant_id,id,1,quote_id,#{employee},#{contact},#{digest},#{address},#{terms},UTC_TIMESTAMP(3),
+            JSON_OBJECT('payable',payable_cent,'deposit',deposit_cent),#{options},JSON_OBJECT('vehicle',vehicle_id)
+        FROM rent_rental_order WHERE tenant_id=#{tenant} AND order_no=#{number} AND is_deleted=0
+    </insert>
+
+    <select id="selectOwned" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalReservationMapper$CustomerOrder" useCache="false" flushCache="true">
+        SELECT o.id AS order_id,o.store_id,c.id AS customer_id FROM rent_rental_order o JOIN cust_customer c
+          ON c.tenant_id=o.tenant_id AND c.id=o.customer_id
+        WHERE o.tenant_id=#{tenant} AND c.member_user_id=#{member} AND o.order_no=#{number} AND o.is_deleted=0 AND c.is_deleted=0
+    </select>
+</mapper>

@@ -1,0 +1,33 @@
+<view class="screen">
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{busy}}" class="note">正在处理，请稍候…</view>
+
+  <view class="panel">
+    <view class="title">本店客户</view>
+    <input class="field" type="number" maxlength="11" bindinput="phone" placeholder="输入完整手机号"/>
+    <button class="primary" bindtap="search">查询档案</button>
+    <view class="note space">仅限调度员查询有本店归属或订单的会员。</view>
+  </view>
+  <block wx:if="{{customer}}">
+    <view class="panel">
+      <view class="row title">{{customer.nickname}}<text class="gold">{{customer.mobile}}</text></view>
+      <view class="note space">违章 {{customer.violations}}　车损 {{customer.damage}}　工单 {{customer.tickets}}　开票 {{customer.invoices}}</view>
+      <view class="line">资质与风险<text class="gold">{{customer.restricted?'限制预订':(customer.qualified?'已核验':'待核验')}}</text></view>
+    <view class="line tap" bindtap="openCalendar">
+      <view><view class="caption">取车</view>{{startDate}} {{startTime}}</view>
+      <text class="gold">→</text>
+      <view><view class="caption">还车</view>{{endDate}} {{endTime}}</view>
+      <view class="arrow"></view>
+    </view>
+      <button class="primary space" disabled="{{customer.restricted || !customer.qualified}}" bindtap="book">选车开单 · 客户本人付款</button>
+    </view>
+    <view class="panel" wx:if="{{customer.orders.length}}">
+      <view class="title">本店历史订单</view>
+      <view class="line caption" wx:for="{{customer.orders}}" wx:key="*this" data-no="{{item}}" bindtap="order">{{item}}　›</view>
+    </view>
+  </block>
+</view>
+
+<trip-calendar wx:if="{{calendarOpen}}" mode="rental"
+  start-date="{{startDate}}" start-time="{{startTime}}" end-date="{{endDate}}" end-time="{{endTime}}"
+  bind:close="closeCalendar" bind:confirm="saveCalendar"/>

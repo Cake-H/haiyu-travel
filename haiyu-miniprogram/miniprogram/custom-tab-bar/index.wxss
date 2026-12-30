@@ -1,0 +1,10 @@
+.bar {
+  position:fixed;z-index:10;bottom:calc(14rpx + env(safe-area-inset-bottom));left:48rpx;right:48rpx;
+  display:flex;justify-content:space-between;padding:8rpx;background:rgba(255,255,255,.94);
+  backdrop-filter:blur(22px);border:1px solid #ffffff;
+  box-shadow:0 5rpx 42rpx #202b4024;border-radius:58rpx
+}
+.item {display:flex;align-items:center;justify-content:center;flex:1;height:84rpx;gap:12rpx;font-size:26rpx;color:#5c626d}
+.item image {width:38rpx;height:38rpx}
+.chosen {background:#20242c;border-radius:48rpx;color:#ffe2ac;font-weight:500}
+.chosen image {filter:brightness(0) invert(90%) sepia(36%) saturate(615%) hue-rotate(323deg)}

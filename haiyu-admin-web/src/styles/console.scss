@@ -1,0 +1,104 @@
+.v-layout,
+.el-overlay {
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+.v-content-wrap .el-table {
+  --el-table-header-bg-color: var(--el-fill-color-light);
+}
+.el-dialog:not(.is-fullscreen) {
+  max-width: calc(100vw - 24px);
+}
+@media (width < 768px) {
+  :root {
+    --app-content-padding: 12px;
+  }
+}
+
+.hy-panel {
+  --content-wrap-padding: 16px;
+
+  .hy-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+    h2 {
+      font-size: 18px;
+      font-weight: 600;
+    }
+    h2 span {
+      font-size: 13px;
+      color: var(--el-text-color-secondary);
+      margin-left: 8px;
+      font-weight: 400;
+    }
+  }
+  .hy-metrics .el-statistic {
+    padding: 18px;
+    border-radius: 8px;
+    background: linear-gradient(112deg, var(--el-fill-color-light), var(--el-bg-color));
+    border: 1px solid var(--el-border-color-light);
+    --el-statistic-content-font-size: 28px;
+    --el-statistic-content-font-weight: 600;
+  }
+  .hy-metrics .el-col:first-child .el-statistic {
+    background: linear-gradient(110deg, var(--el-color-primary-light-8), var(--el-bg-color));
+    --el-statistic-content-color: var(--el-color-primary);
+    --el-statistic-title-color: var(--el-text-color-regular);
+  }
+  .el-card__body > h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 26px 0 16px;
+  }
+  .el-card__body > .el-form--inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 18px;
+    margin-bottom: 14px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+    > .el-form-item {
+      margin: 0;
+      max-width: 100%;
+    }
+    > .el-button + .el-button {
+      margin-left: 0;
+    }
+    .el-form-item__content {
+      min-width: 0;
+    }
+  }
+  .el-table:not(.el-table--small) td.el-table__cell {
+    padding-block: 10px;
+  }
+  .el-table .hy-name {
+    font-weight: 500;
+  }
+  @media (width < 768px) {
+    .hy-metrics .el-statistic {
+      padding: 10px;
+    }
+    .el-pagination {
+      flex-wrap: wrap;
+      gap: 8px 0;
+      height: auto;
+    }
+    .el-form--inline > .el-form-item {
+      width: 100%;
+    }
+    .el-form--inline .el-form-item__content > * {
+      max-width: 100%;
+    }
+    .el-form--inline .el-date-editor {
+      min-width: 0;
+      padding-inline: 6px;
+    }
+  }
+}

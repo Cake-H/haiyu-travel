@@ -1,0 +1,7 @@
+.coupon {background:linear-gradient(118deg,#fff8ec,#fff 68%);border-left:6rpx solid #cfac71}
+.coupon .price {flex:none}
+.coupon .title {font-size:29rpx;text-align:right}
+.coupon .line {border-bottom:2rpx dashed #e5daca;margin-bottom:18rpx}
+.coupon .small {flex:none}
+.campaign .photo {height:296rpx}
+.campaign .note {margin-top:12rpx}

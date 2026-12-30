@@ -1,0 +1,9 @@
+.cover {display:block;width:100%}
+.sign-in {position:relative;margin-top:-74rpx;padding-top:0}
+.sign-in .panel {padding:48rpx 36rpx}
+.welcome {justify-content:flex-start;font-weight:600;font-size:38rpx;margin-bottom:10rpx}
+.welcome image {width:64rpx;height:40rpx;filter:brightness(.6) saturate(1.6)}
+.label {margin-top:48rpx;color:var(--muted);font-size:26rpx}
+.sign-in .caption {text-align:center}
+.sign-in .field {height:96rpx}
+.sign-in form button {margin-top:32rpx}

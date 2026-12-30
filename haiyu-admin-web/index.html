@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="%BASE_URL%haiyu-mark.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="keywords"
+      content="%VITE_APP_TITLE%"
+    />
+    <meta
+      name="description"
+      content="%VITE_APP_TITLE%"
+    />
+    <title>%VITE_APP_TITLE%</title>
+  </head>
+  <body>
+    <div id="app">
+      <style>
+        .app-loading {
+          position: fixed;
+          inset: 0;
+          display: grid;
+          place-content: center;
+          justify-items: center;
+          gap: 16px;
+          font: 600 20px/1.5 "PingFang SC", "Microsoft YaHei", sans-serif;
+          letter-spacing: .06em;
+          background: #f2f5f8;
+          color: #172033;
+        }
+        .app-loading progress { width: 128px; height: 5px; accent-color:#536d88; }
+        @media (prefers-color-scheme: dark) {
+          .app-loading {background: #171b22; color: #f5f6f7;}
+        }
+      </style>
+      <div class="app-loading" role="status">
+        <img src="%BASE_URL%haiyu-mark.png" width="60" height="60" alt="" />
+        %VITE_APP_TITLE%
+        <progress aria-label="载入中"></progress>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.DepositChargeMapper">
+
+    <select id="lockOrder" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM rent_rental_order WHERE tenant_id=#{tenant} AND id=#{orderId}
+         AND store_id=#{store} AND status IN (5,6,7) AND is_deleted=0 FOR UPDATE
+    </select>
+
+    <select id="lockBalance" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.DepositChargeMapper$Balance" useCache="false" flushCache="true">
+        SELECT d.id,d.amount_cent,
+             (SELECT COALESCE(SUM(a.amount_cent),0) FROM fin_deposit_action a
+              WHERE a.tenant_id=d.tenant_id AND a.deposit_id=d.id AND a.action_type IN (4,5)
+                AND a.status IN (1,2,3) AND a.is_deleted=0 AND NOT EXISTS (SELECT 1 FROM fin_fund_ledger l JOIN fin_fund_ledger v
+                   ON v.tenant_id=l.tenant_id AND v.reversal_ledger_id=l.id AND v.source_type=5
+                 WHERE l.tenant_id=a.tenant_id AND l.source_type=3 AND l.source_id=a.id) FOR UPDATE),d.deposit_type,o.customer_id,o.status
+         FROM fin_deposit d JOIN rent_rental_order o ON o.tenant_id=d.tenant_id AND o.id=d.order_id AND o.store_id=d.store_id
+         WHERE d.tenant_id=#{tenant} AND d.store_id=#{store} AND d.order_id=#{orderId} AND d.deposit_type=#{type}
+           AND d.deposit_mode=1 AND d.status=2 AND d.is_deleted=0 AND o.is_deleted=0
+           AND EXISTS (SELECT 1 FROM fin_payment_item i JOIN fin_payment p ON p.tenant_id=i.tenant_id AND p.id=i.payment_id
+               WHERE i.tenant_id=d.tenant_id AND i.deposit_id=d.id AND i.amount_cent=d.amount_cent
+                 AND p.order_id=d.order_id AND p.store_id=d.store_id AND p.status=3 AND p.payment_method=1 AND p.pay_order_id IS NOT NULL
+                 AND p.currency_code='CNY'
+                 AND i.account_type=d.deposit_type+2 AND p.is_deleted=0 AND i.is_deleted=0)
+         FOR UPDATE
+    </select>
+
+    <select id="lockIncident" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT IF(i.incident_type=2,
+            (SELECT CAST(JSON_UNQUOTE(JSON_EXTRACT(r.amount_snapshot,'$.overdue')) AS UNSIGNED)
+             FROM fin_settlement s JOIN fin_settlement_revision r ON r.tenant_id=s.tenant_id
+               AND r.settlement_id=s.id AND r.revision_no=s.current_revision_no AND r.is_deleted=0
+             WHERE s.tenant_id=i.tenant_id AND s.order_id=i.order_id AND s.store_id=i.store_id
+               AND s.status=1 AND s.is_deleted=0 AND r.currency_code='CNY'),i.charge_cent)
+        FROM rent_incident i JOIN rent_handover h ON h.tenant_id=i.tenant_id AND h.store_id=i.store_id
+           AND h.order_id=i.order_id AND h.handover_type=2 AND h.status=2 AND h.is_deleted=0
+         JOIN sys_file f ON f.tenant_id=i.tenant_id AND f.id=#{file} AND f.status=2 AND f.is_deleted=0
+         WHERE i.tenant_id=#{tenant} AND i.store_id=#{store} AND i.id=#{source} AND i.order_id=#{orderId}
+           AND i.customer_id=#{customer} AND i.status=3 AND i.incident_type IN (2,3,4,6)
+           AND (i.incident_type!=2 OR NOT EXISTS (
+               SELECT 1 FROM rent_incident x JOIN fin_deposit_action a ON a.tenant_id=x.tenant_id
+                 AND a.source_id=x.id AND a.source_kind=1 AND a.action_type=4 AND a.is_deleted=0
+               WHERE x.tenant_id=i.tenant_id AND x.order_id=i.order_id AND x.incident_type=2
+                 AND x.id!=i.id AND a.status IN (1,2,3))) AND i.is_deleted=0
+           AND f.security_level>=3 AND f.expires_at IS NULL
+           AND f.id IN (h.front_left_file_id,h.front_right_file_id,h.rear_left_file_id,h.rear_right_file_id,h.dashboard_file_id)
+           AND NOT EXISTS(SELECT 1 FROM fin_settlement s WHERE s.tenant_id=i.tenant_id AND s.order_id=i.order_id
+             AND s.status IN (2,3) AND s.is_deleted=0)
+         FOR UPDATE
+    </select>
+
+    <select id="lockViolation" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT v.fine_cent FROM rent_violation v JOIN sys_file f ON f.tenant_id=v.tenant_id AND f.id=v.evidence_file_id
+         JOIN sys_file_link l ON l.tenant_id=v.tenant_id AND l.file_id=f.id AND l.entity_type='VIOLATION'
+           AND l.entity_id=v.id AND l.purpose_code='EVIDENCE' AND l.is_deleted=0
+         WHERE v.tenant_id=#{tenant} AND v.store_id=#{store} AND v.id=#{source} AND v.order_id=#{orderId}
+           AND v.customer_id=#{customer} AND v.status=2 AND v.deduct_cent=0 AND v.is_deleted=0
+           AND v.deadline_at&lt;=UTC_TIMESTAMP(3) AND v.evidence_file_id=#{file}
+           AND f.status=2 AND f.security_level>=3 AND f.expires_at IS NULL AND f.is_deleted=0 FOR UPDATE
+    </select>
+
+    <insert id="insertCharge" useGeneratedKeys="true" keyProperty="key.id">
+        INSERT INTO fin_deposit_action(tenant_id,action_no,deposit_id,action_type,source_kind,source_id,
+             evidence_file_id,amount_cent,status)
+         SELECT tenant_id,UUID(),id,4,#{kind},#{source},#{file},#{amount},1 FROM fin_deposit
+         WHERE tenant_id=#{tenant} AND id=#{deposit} AND status=2 AND is_deleted=0
+           AND NOT EXISTS(SELECT 1 FROM fin_deposit_action a WHERE a.tenant_id=#{tenant} AND a.source_kind=#{kind}
+              AND a.source_id=#{source} AND a.action_type=4 AND a.status IN (1,2,3) AND a.is_deleted=0)
+    </insert>
+
+    <select id="lockCharge" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.DepositChargeMapper$Charge" useCache="false" flushCache="true">
+        SELECT a.id,d.order_id,d.id AS deposit_id,a.amount_cent,a.source_kind,a.source_id,a.evidence_file_id,r.staff_id,
+                a.status,d.status AS deposit_status,x.id AS dispute_id,x.status AS dispute_status
+         FROM fin_deposit_action a JOIN fin_deposit d ON d.tenant_id=a.tenant_id AND d.id=a.deposit_id AND d.is_deleted=0
+         JOIN sys_review_record r ON r.tenant_id=d.tenant_id AND r.store_id=d.store_id
+           AND r.entity_id=a.id AND r.action_code='DEPOSIT_REQUEST'
+         LEFT JOIN fin_deposit_dispute x ON x.tenant_id=a.tenant_id AND x.deposit_action_id=a.id AND x.is_deleted=0
+         WHERE a.tenant_id=#{tenant} AND a.id=#{id} AND d.store_id=#{store} AND d.order_id=#{orderId}
+           AND a.action_type=4 AND a.is_deleted=0 FOR UPDATE
+    </select>
+
+    <insert id="insertApproval">
+        INSERT INTO fin_approval_log(tenant_id,object_type,object_id,stage_no,decision_no,applicant_staff_id,
+             reviewer_staff_id,decision,reason,valid_until)
+         VALUES(#{tenant},2,#{charge.id},#{stage},#{round},#{charge.applicant},#{actor},1,#{reason},
+             TIMESTAMPADD(MINUTE,#{minutes},UTC_TIMESTAMP(3)))
+    </insert>
+
+    <update id="executeCharge">
+        UPDATE fin_deposit_action SET status=3,operated_at=UTC_TIMESTAMP(3)
+         WHERE tenant_id=#{tenant} AND id=#{id} AND status=1 AND action_type=4 AND is_deleted=0
+    </update>
+
+    <update id="consume">
+        UPDATE fin_deposit SET status=5 WHERE tenant_id=#{tenant} AND id=#{deposit} AND status=2 AND is_deleted=0
+    </update>
+
+    <insert id="post">
+        INSERT INTO fin_fund_ledger(tenant_id,ledger_no,store_id,order_id,source_type,source_id,source_line_no,
+             account_type,direction,amount_cent,booked_at)
+         VALUES(#{tenant},UUID(),#{store},#{c.orderId},3,#{c.id},#{line},#{account},#{direction},#{c.amount},UTC_TIMESTAMP(3))
+    </insert>
+
+    <update id="decline">
+        UPDATE fin_deposit_action SET status=4 WHERE tenant_id=#{tenant} AND id=#{id}
+         AND status=1 AND action_type=4 AND is_deleted=0
+    </update>
+
+    <update id="closeDispute">
+        UPDATE fin_deposit_dispute SET status=3,assignee_staff_id=#{actor},resolution=#{reason},refund_id=#{refund}
+         WHERE tenant_id=#{tenant} AND id=#{dispute} AND status IN (1,2) AND is_deleted=0
+    </update>
+
+    <select id="tasks" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.DepositChargeMapper$Task" useCache="false" flushCache="true">
+        SELECT a.id,o.id AS order_id,o.order_no,a.amount_cent,a.source_kind,a.source_id,a.status,x.description,x.status AS dispute_status,r.staff_id
+         FROM fin_deposit d JOIN fin_deposit_action a ON a.tenant_id=d.tenant_id AND a.deposit_id=d.id
+         JOIN rent_rental_order o ON o.tenant_id=d.tenant_id AND o.id=d.order_id AND o.store_id=d.store_id AND o.is_deleted=0
+         JOIN sys_review_record r ON r.tenant_id=d.tenant_id AND r.store_id=d.store_id
+           AND r.entity_id=a.id AND r.action_code='DEPOSIT_REQUEST'
+         LEFT JOIN fin_deposit_dispute x ON x.tenant_id=a.tenant_id AND x.deposit_action_id=a.id AND x.is_deleted=0
+         WHERE d.tenant_id=#{tenant} AND d.store_id=#{store} AND d.is_deleted=0 AND a.action_type=4 AND a.is_deleted=0
+           AND a.id>#{after} AND (a.status=1 OR x.status IN (1,2)) ORDER BY a.id LIMIT 50
+    </select>
+
+
+    <insert id="reverse">
+        INSERT INTO fin_fund_ledger(tenant_id,ledger_no,store_id,order_id,source_type,source_id,
+                source_line_no,reversal_ledger_id,account_type,direction,amount_cent,booked_at)
+        SELECT tenant_id,UUID(),store_id,order_id,5,#{charge.dispute},source_line_no,id,account_type,
+               IF(direction=1,2,1),amount_cent,UTC_TIMESTAMP(3)
+        FROM fin_fund_ledger WHERE tenant_id=#{tenant} AND source_type=3 AND source_id=#{charge.id}
+          AND order_id=#{charge.orderId} AND amount_cent=#{charge.amount} AND is_deleted=0
+    </insert>
+
+    <update id="reopen">
+        UPDATE fin_deposit SET status=2,released_at=NULL WHERE tenant_id=#{tenant} AND id=#{deposit}
+          AND deposit_mode=1 AND status IN (4,5) AND is_deleted=0
+    </update>
+
+    <select id="outstandingViolations" resultType="int" useCache="false" flushCache="true">
+        SELECT COUNT(*) FROM rent_violation WHERE tenant_id=#{tenant} AND order_id=#{order}
+          AND status IN (2,3) AND is_deleted=0
+    </select>
+
+    <select id="pending" resultType="int" useCache="false" flushCache="true">
+        SELECT COUNT(*) FROM fin_deposit_action a WHERE a.tenant_id=#{tenant} AND a.deposit_id=#{deposit}
+          AND a.is_deleted=0 AND (a.status IN (1,2) OR EXISTS (SELECT 1 FROM fin_deposit_dispute x
+            WHERE x.tenant_id=a.tenant_id AND x.deposit_action_id=a.id AND x.status IN (1,2) AND x.is_deleted=0))
+    </select>
+
+    <select id="hasReviewed" resultType="boolean" useCache="false" flushCache="true">
+        SELECT COUNT(*)&gt;0 FROM fin_approval_log
+        WHERE tenant_id=#{tenant} AND object_type=2 AND object_id=#{action}
+          AND reviewer_staff_id=#{actor} AND is_deleted=0
+    </select>
+
+    <select id="isConfirmedOverdueOffset" resultType="boolean" useCache="false" flushCache="true">
+        SELECT COUNT(*)&gt;0 FROM rent_incident i
+        JOIN fin_settlement s ON s.tenant_id=i.tenant_id AND s.order_id=i.order_id AND s.is_deleted=0
+        WHERE i.tenant_id=#{tenant} AND i.id=#{incidentId} AND i.order_id=#{orderId}
+          AND i.incident_type=2 AND i.is_deleted=0 AND s.status IN (2,3)
+    </select>
+</mapper>

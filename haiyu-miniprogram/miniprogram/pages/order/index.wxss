@@ -1,0 +1,5 @@
+.order-status {padding:32rpx}
+.order-status .heading {font-size:42rpx}
+.journey {background:#f6f7f9;border-radius:10rpx;padding:18rpx 22rpx;margin-top:24rpx;font-size:27rpx}
+.journey view+view {margin-top:12rpx}
+.journey text {color:var(--gold);margin-right:22rpx}

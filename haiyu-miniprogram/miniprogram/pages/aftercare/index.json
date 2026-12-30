@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "用车服务",
+  "usingComponents": {
+    "trip-calendar": "/components/trip-calendar/index"
+  }
+}

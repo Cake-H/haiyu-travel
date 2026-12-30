@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalStockMapper">
+
+    <select id="selectRange" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalStockMapper$Slot"
+            useCache="false" flushCache="true">
+        SELECT stock_date,stock_status,order_id FROM rent_stock_calendar
+        WHERE tenant_id=#{tenant} AND vehicle_id=#{vehicle} AND store_id=#{store} AND model_id=#{model}
+          AND stock_date BETWEEN #{start} AND #{end} AND is_deleted=0
+        ORDER BY stock_date
+        <if test="lock">FOR UPDATE</if>
+    </select>
+
+    <select id="currentSnapshot" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalStockMapper$Allocation" useCache="false" flushCache="true">
+        SELECT o.store_id,o.model_id,o.vehicle_id,q.quote_snapshot FROM rent_rental_order o
+        LEFT JOIN rent_order_revision r ON r.tenant_id=o.tenant_id AND r.order_id=o.id
+          AND r.revision_no=o.current_revision_no AND r.is_deleted=0
+        JOIN rent_quote q ON q.tenant_id=o.tenant_id AND q.store_id=o.store_id AND q.model_id=o.model_id
+          AND q.id=COALESCE(r.quote_id,o.quote_id) AND q.is_deleted=0
+        WHERE o.tenant_id=#{tenant} AND o.id=#{orderId} AND o.is_deleted=0
+          AND (r.id IS NOT NULL OR o.current_revision_no=1)
+    </select>
+
+    <update id="reserve">
+        UPDATE rent_stock_calendar c JOIN rent_rental_order o
+          ON o.tenant_id=c.tenant_id AND o.store_id=c.store_id AND o.vehicle_id=c.vehicle_id AND o.model_id=c.model_id
+        SET c.order_id=o.id,c.stock_status=IF(o.status=1,2,3),c.locked_until=IF(o.status=1,o.pay_expire_at,NULL)
+        WHERE c.tenant_id=#{tenant} AND o.id=#{orderId} AND o.status IN (1,2,3,4) AND o.is_deleted=0
+          AND c.stock_date BETWEEN #{start} AND #{end} AND c.stock_status=1 AND c.is_deleted=0
+          AND c.order_id IS NULL AND c.block_id IS NULL
+    </update>
+
+    <update id="holdFreeDates">
+        UPDATE rent_stock_calendar
+        SET order_id=#{orderId},stock_status=2,locked_until=DATE_ADD(UTC_TIMESTAMP(3),INTERVAL #{holdMinutes} MINUTE)
+        WHERE tenant_id=#{tenant} AND store_id=#{store} AND model_id=#{model} AND vehicle_id=#{vehicle}
+          AND stock_date BETWEEN #{start} AND #{end} AND stock_status=1 AND is_deleted=0
+          AND order_id IS NULL AND block_id IS NULL
+    </update>
+
+    <update id="release">
+        UPDATE rent_stock_calendar SET stock_status=1,locked_until=NULL,order_id=NULL
+        WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND stock_status=#{expected} AND is_deleted=0
+    </update>
+
+    <update id="confirm">
+        UPDATE rent_stock_calendar SET stock_status=3,locked_until=NULL
+        WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND stock_status=2 AND is_deleted=0
+    </update>
+
+    <select id="selectStoreZone" resultType="java.lang.String">
+        SELECT time_zone FROM org_store WHERE tenant_id=#{tenant} AND id=#{store} AND is_deleted=0
+    </select>
+
+    <update id="releaseFutureBooked">
+        UPDATE rent_stock_calendar SET stock_status=1,locked_until=NULL,order_id=NULL
+        WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND stock_status=3
+          AND stock_date&gt;#{afterDate} AND is_deleted=0
+    </update>
+</mapper>

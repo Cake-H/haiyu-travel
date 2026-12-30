@@ -1,0 +1,33 @@
+<view class="screen">
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{busy}}" class="note">正在处理，请稍候…</view>
+
+  <view class="panel" wx:if="{{vehicleId}}">
+    <picker range="{{stores}}" range-key="name" bindchange="edit" data-key="dest"><view class="line">目标门店<text class="gold">{{stores[dest].name || '暂无其他门店'}} ⌄</text></view></picker>
+    <view class="line tap" bindtap="openCalendar">
+      <view><view class="caption">出发</view>{{startDate}} {{startTime}}</view>
+      <text class="gold">→</text>
+      <view><view class="caption">到达</view>{{endDate}} {{endTime}}</view>
+      <view class="arrow"></view>
+    </view>
+    <input class="field" placeholder="调拨原因" maxlength="400" data-key="reason" bindinput="edit"/>
+    <button class="primary" bindtap="apply">申请调拨</button>
+  </view>
+  <view class="empty" wx:if="{{!busy && !items.length}}">暂无在办调拨</view>
+  <view class="panel" wx:for="{{items}}" wx:key="id">
+    <view class="row title">{{item.plate}}<text class="gold">{{status[item.status]}}</text></view>
+    <view class="line">{{item.route}}</view>
+    <view class="note">{{item.reason}}</view>
+    <view class="caption">计划出发 {{item.start}} UTC</view>
+    <view class="row space" wx:if="{{storeId===item.source && item.status===1}}">
+      <button class="outline small" data-id="{{item.id}}" data-next="{{5}}" bindtap="decide">拒绝</button>
+      <button class="primary small" data-id="{{item.id}}" data-next="{{2}}" bindtap="decide">审批通过</button>
+    </view>
+    <button wx:if="{{storeId===item.source && item.status===2}}" class="primary space" data-id="{{item.id}}" data-next="{{3}}" bindtap="decide">确认出库</button>
+    <button wx:if="{{storeId===item.destination && item.status===3}}" class="primary space" data-id="{{item.id}}" data-next="{{4}}" bindtap="decide">确认入库</button>
+  </view>
+</view>
+
+<trip-calendar wx:if="{{calendarOpen}}" mode="transfer"
+  start-date="{{startDate}}" start-time="{{startTime}}" end-date="{{endDate}}" end-time="{{endTime}}"
+  bind:close="closeCalendar" bind:confirm="saveCalendar"/>

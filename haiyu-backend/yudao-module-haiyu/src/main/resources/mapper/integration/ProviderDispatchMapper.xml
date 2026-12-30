@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.integration.ProviderDispatchMapper">
+    <insert id="ensureDispatch">
+        INSERT INTO sys_provider_dispatch(tenant_id,job_key,retry_at)
+        VALUES(#{tenant},#{key},UTC_TIMESTAMP(3)) ON DUPLICATE KEY UPDATE job_key=#{key}
+    </insert>
+    <update id="claim">
+        UPDATE sys_provider_dispatch
+        SET retry_at=TIMESTAMPADD(SECOND, LEAST(3600,120 * POW(2,attempts)), UTC_TIMESTAMP(3)),
+            attempts=attempts+1
+        WHERE tenant_id=#{tenant} AND job_key=#{key} AND is_done=0 AND attempts&lt;8 AND retry_at&lt;=UTC_TIMESTAMP(3)
+    </update>
+    <select id="attempt" resultType="int">
+        SELECT attempts FROM sys_provider_dispatch WHERE tenant_id=#{tenant} AND job_key=#{key}
+    </select>
+    <update id="finish">
+        UPDATE sys_provider_dispatch SET is_done=1
+        WHERE tenant_id=#{tenant} AND job_key=#{key} AND attempts=#{attempt} AND is_done=0
+    </update>
+    <!-- 最后一次领取时登记人工处置入口，仅复用后台的恢复调度权限，不改变资金状态。 -->
+    <insert id="exposeForReview">
+        INSERT INTO sys_channel_receipt(tenant_id,job_key,service_type,account_id,version_ref,action_code,state)
+        SELECT a.tenant_id,#{task.key},a.service_type,a.id,a.secret_ref,'PAY_CHECK','READY'
+        FROM sys_provider_account a
+        WHERE a.tenant_id=#{task.tenantId} AND a.id=#{task.accountId} AND a.service_type='PAY'
+          AND a.is_deleted=0 AND a.secret_ref IS NOT NULL
+          AND NOT EXISTS(SELECT 1 FROM sys_channel_receipt r WHERE r.tenant_id=a.tenant_id AND r.job_key=#{task.key})
+    </insert>
+    <update id="resolveReview">
+        UPDATE sys_channel_receipt SET state='SUCCESS'
+        WHERE tenant_id=#{tenant} AND job_key=#{key} AND action_code='PAY_CHECK' AND state='READY'
+    </update>
+    <update id="finishByCallback">
+        UPDATE sys_provider_dispatch SET is_done = 1 WHERE tenant_id = #{tenant} AND job_key = #{key}
+    </update>
+</mapper>

@@ -1,0 +1,255 @@
+package cn.iocoder.yudao.module.haiyu.service.mini.rental;
+
+import cn.iocoder.yudao.framework.common.biz.system.permission.dto.DeptDataPermissionRespDTO;
+import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
+import cn.iocoder.yudao.framework.common.exception.ServiceException;
+import cn.iocoder.yudao.framework.security.core.LoginUser;
+import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
+import cn.iocoder.yudao.module.haiyu.api.customer.CustomerAccessApi;
+import cn.iocoder.yudao.module.haiyu.api.finance.RefundAllocationApi;
+import cn.iocoder.yudao.module.haiyu.api.finance.RentalSettlementApi;
+import cn.iocoder.yudao.module.haiyu.api.fulfillment.PrivateEvidenceApi;
+import cn.iocoder.yudao.module.haiyu.api.fulfillment.PrivateFileApi;
+import cn.iocoder.yudao.module.haiyu.api.rental.RentalOrderQueryApi;
+import cn.iocoder.yudao.module.haiyu.dal.dataobject.finance.RefundDO;
+import cn.iocoder.yudao.module.haiyu.dal.dataobject.store.StoreDO;
+import cn.iocoder.yudao.module.haiyu.dal.mysql.customer.CustomerCareMapper;
+import cn.iocoder.yudao.module.haiyu.dal.mysql.finance.DepositChargeMapper;
+import cn.iocoder.yudao.module.haiyu.dal.mysql.finance.ReconciliationMapper;
+import cn.iocoder.yudao.module.haiyu.dal.mysql.finance.RefundAllocationMapper;
+import cn.iocoder.yudao.module.haiyu.dal.mysql.finance.RentalRefundMapper;
+import cn.iocoder.yudao.module.haiyu.dal.mysql.finance.RentalSettlementMapper;
+import cn.iocoder.yudao.module.haiyu.dal.mysql.finance.SettlementPostingMapper;
+import cn.iocoder.yudao.module.haiyu.dal.mysql.fulfillment.PrivateFileLinkMapper;
+import cn.iocoder.yudao.module.haiyu.dal.mysql.fulfillment.PrivateFileMapper;
+import cn.iocoder.yudao.module.haiyu.service.customer.CustomerCareServiceImpl;
+import cn.iocoder.yudao.module.haiyu.service.finance.DepositChargeService;
+import cn.iocoder.yudao.module.haiyu.service.finance.DepositChargeServiceImpl;
+import cn.iocoder.yudao.module.haiyu.service.finance.ReconciliationService;
+import cn.iocoder.yudao.module.haiyu.service.finance.ReconciliationServiceImpl;
+import cn.iocoder.yudao.module.haiyu.service.finance.RefundAllocationServiceImpl;
+import cn.iocoder.yudao.module.haiyu.service.finance.RefundApprovalServiceImpl;
+import cn.iocoder.yudao.module.haiyu.service.finance.RentalSettlementServiceImpl;
+import cn.iocoder.yudao.module.haiyu.service.fulfillment.PrivateEvidenceServiceImpl;
+import cn.iocoder.yudao.module.haiyu.service.fulfillment.PrivateFileServiceImpl;
+import cn.iocoder.yudao.module.haiyu.service.store.StoreService;
+import cn.iocoder.yudao.module.haiyu.support.MiniMapperFixture;
+import cn.iocoder.yudao.module.system.api.permission.PermissionApi;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.mybatis.spring.SqlSessionTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.Base64;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+import static cn.iocoder.yudao.module.haiyu.support.MiniMapperFixture.transactional;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+class StageSevenAuditTest {
+
+    private static final LocalDate DAY = LocalDate.of(2026, 1, 1);
+    private static final String HEADER = "tradeNo,orderNo,lineNo,providerCent,bankCent,currency\n";
+    @TempDir
+    private Path directory;
+    private PrivateEvidenceApi files;
+    private SqlSessionTemplate session;
+    private FinanceFixture fixture;
+    private DataSourceTransactionManager manager;
+    private ReconciliationService service;
+    private RefundAllocationApi refunds;
+    private final DeptDataPermissionRespDTO scope = new DeptDataPermissionRespDTO();
+
+    @BeforeEach
+    void setup() throws Exception {
+        login(11);
+        var db = new DriverManagerDataSource("jdbc:mysql://127.0.0.1:" + System.getenv("MINI_MYSQL_TEST_PORT")
+                + "/haiyu_finance_test?useSSL=false&allowPublicKeyRetrieval=true", "root", System.getenv("MYSQL_PWD"));
+        manager = new DataSourceTransactionManager(db);
+        session = MiniMapperFixture.session(db);
+        session.getConfiguration().addMapper(FinanceFixture.class);
+        session.getConfiguration().addMapper(OrderBoundaryFixture.class);
+        session.getConfiguration().addMapper(RefundFixture.class);
+        fixture = session.getMapper(FinanceFixture.class);
+        var permissions = mock(PermissionApi.class);
+        scope.setAll(true);
+        when(permissions.getDeptDataPermission(anyLong())).thenReturn(scope);
+        var metadata = transactional(new PrivateFileServiceImpl(session.getMapper(PrivateFileMapper.class),
+                session.getMapper(PrivateFileLinkMapper.class)), PrivateFileApi.class, manager);
+        files = new PrivateEvidenceServiceImpl(metadata, null, directory.toString(),
+                Base64.getEncoder().encodeToString(new byte[32]));
+        service = transactional(new ReconciliationServiceImpl(permissions, files,
+                session.getMapper(ReconciliationMapper.class), session.getMapper(RentalRefundMapper.class)),
+                ReconciliationServiceImpl.class, manager);
+        refunds = transactional(new RefundAllocationServiceImpl(session.getMapper(RefundAllocationMapper.class)),
+                RefundAllocationServiceImpl.class, manager);
+    }
+
+    private void login(long id) {
+        TenantContextHolder.setTenantId(8L);
+        var user = new LoginUser().setId(id).setTenantId(8L).setUserType(UserTypeEnum.ADMIN.getValue());
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(user, null, List.of()));
+    }
+
+    @AfterEach
+    void clear() {
+        TenantContextHolder.clear();
+        SecurityContextHolder.clearContext();
+    }
+
+    private void seed(long id) {
+        fixture.account(id);
+        session.getMapper(OrderBoundaryFixture.class).order(id, 6);
+        fixture.payment(id);
+        fixture.rent(id);
+        fixture.ledger(id);
+    }
+
+    private ReconciliationService.Result reconcile(long id, String rows) throws Exception {
+        return service.reconcile(id, DAY, 3, (HEADER + rows).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private DepositChargeService charges(long id, long fine) {
+        fixture.policy();
+        fixture.completed(id);
+        fixture.payment(id);
+        fixture.deposit(id, 2);
+        fixture.depositItem(id, 2);
+        fixture.file(id);
+        fixture.evidence(id);
+        fixture.violation(id, fine);
+        return depositService();
+    }
+
+    private DepositChargeService depositService() {
+        var stores = mock(StoreService.class);
+        var store = new StoreDO();
+        store.setTenantId(8L);
+        when(stores.getStore(1L)).thenReturn(store);
+        var care = transactional(new CustomerCareServiceImpl(session.getMapper(CustomerCareMapper.class),
+                null, null, null, null), CustomerCareServiceImpl.class, manager);
+        return transactional(new DepositChargeServiceImpl(stores, session.getMapper(DepositChargeMapper.class),
+                session.getMapper(RentalRefundMapper.class), session.getMapper(SettlementPostingMapper.class), care),
+                DepositChargeServiceImpl.class, manager);
+    }
+
+    private DepositChargeService.Review review(DepositChargeService service, long id) {
+        var request = new DepositChargeService.Request(1, id, 2, id, id, "逾期未处理");
+        long action = service.request(request);
+        assertThrows(ServiceException.class, () -> service.request(request));
+        var review = new DepositChargeService.Review(1, id, action, "复核原单");
+        assertThrows(ServiceException.class, () -> service.approve(review, 1));
+        login(12);
+        service.approve(review, 1);
+        assertThrows(ServiceException.class, () -> service.approve(review, 2));
+        login(13);
+        return review;
+    }
+
+    private void dispute(long id, long action) {
+        var orders = mock(RentalOrderQueryApi.class);
+        when(orders.lock(null, "order")).thenReturn(new RentalOrderQueryApi.Locked(8, id, 11, 1, 1, 7, 1, 0, 0, 0));
+        var settlement = transactional(new RentalSettlementServiceImpl(null, null,
+                session.getMapper(RentalSettlementMapper.class), null, orders, null), RentalSettlementServiceImpl.class, manager);
+        var dispute = new RentalSettlementApi.Dispute("order", action, "已自行缴纳");
+        settlement.dispute(dispute);
+        assertThrows(ServiceException.class, () -> settlement.dispute(dispute));
+    }
+
+
+    interface Probe {
+        @org.apache.ibatis.annotations.Update("UPDATE fin_payment SET amount_cent=10001 WHERE tenant_id=8 AND id=712")
+        int drift();
+
+        @org.apache.ibatis.annotations.Update("UPDATE fin_payment SET store_id=2 WHERE tenant_id=8 AND id=713")
+        int wrongStore();
+    }
+
+    private Probe probe() {
+        session.getConfiguration().addMapper(Probe.class);
+        return session.getMapper(Probe.class);
+    }
+
+    @Test
+    void successfulPaymentMissingBothLedgerAndStatement() throws Exception {
+        fixture.account(710);
+        session.getMapper(OrderBoundaryFixture.class).order(710, 6);
+        fixture.payment(710);
+        fixture.rent(710);
+        assertEquals(1, reconcile(710, "").differences());
+    }
+
+    @Test
+    void successfulRefundMissingBothLedgerAndStatement() throws Exception {
+        seed(711);
+        fixture.succeeded(711);
+        fixture.refundedItem(711);
+        assertEquals(1, reconcile(711, "T711,ORDER-711,1,10000,10000,CNY").differences());
+    }
+
+    @Test
+    void paymentHeaderMismatch() throws Exception {
+        seed(712);
+        assertEquals(1, probe().drift());
+        assertEquals(1, reconcile(712, "T712,ORDER-712,1,10000,10000,CNY").differences());
+    }
+
+    @Test
+    void refundedPaymentBelongsToAnotherStore() throws Exception {
+        seed(713);
+        fixture.succeeded(713);
+        fixture.refundedItem(713);
+        fixture.refundedLedger(713);
+        assertEquals(1, probe().wrongStore());
+        var result = reconcile(713, "T713,ORDER-713,1,10000,10000,CNY\nRT713,ORDER-713,1,-200,-200,CNY");
+        assertTrue(service.list(0, result.batchId(), null).stream()
+                .anyMatch(w -> "RT713".equals(w.trade()) && w.kind() == 5));
+    }
+
+    @Test
+    void prematureImportCannotBlockFinalStatement() throws Exception {
+        fixture.account(714);
+        assertThrows(ServiceException.class, () -> service.reconcile(714, LocalDate.now(java.time.ZoneOffset.UTC), 3,
+                HEADER.getBytes(StandardCharsets.UTF_8)));
+    }
+
+    @Test
+    void rollbackAfterPairedPost() {
+        var charges = charges(715, 3000);
+        var review = review(charges, 715);
+        charges.approve(review, 2);
+        dispute(715, review.action());
+        login(14);
+        var invalid = new DepositChargeService.Review(1, 715, review.action(), " ");
+        assertThrows(ServiceException.class, () -> charges.decide(invalid, true));
+        assertEquals(0, fixture.entries(715, 5));
+        assertEquals(3000, fixture.deducted(715));
+        charges.decide(review, true);
+        assertEquals(2, fixture.entries(715, 5));
+        assertEquals(0, fixture.deducted(715));
+    }
+
+    @Test
+    void visitAndIgnoredTenantDenied() {
+        var user = (LoginUser) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        user.setVisitTenantId(9L);
+        assertThrows(ServiceException.class, () -> service.list(0, null, null));
+        user.setVisitTenantId(null);
+        TenantContextHolder.setIgnore(true);
+        assertThrows(ServiceException.class, () -> service.list(0, null, null));
+    }
+}

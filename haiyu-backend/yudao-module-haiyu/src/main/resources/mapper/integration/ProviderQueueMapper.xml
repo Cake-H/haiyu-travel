@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.integration.ProviderQueueMapper">
+    <select id="jobs" resultType="cn.iocoder.yudao.module.haiyu.api.integration.ProviderQueueApi$Job">
+        SELECT r.request_no,r.service_type,r.entity_id,a.id,cr.version_ref FROM sys_mini_request r
+        JOIN sys_provider_account a ON a.tenant_id=r.tenant_id AND a.service_type=r.service_type
+        AND r.provider_account_id=a.id
+        JOIN sys_channel_receipt cr ON cr.tenant_id=r.tenant_id AND cr.job_key=r.request_no
+        AND cr.service_type=r.service_type AND cr.action_code='SUBMIT' AND cr.account_id=a.id AND cr.version_ref=a.secret_ref AND cr.state='READY'
+        JOIN sys_provider_grant g ON g.tenant_id=a.tenant_id AND g.provider_code=a.provider_code
+        LEFT JOIN sys_provider_dispatch d ON d.tenant_id=r.tenant_id AND d.job_key=r.request_no
+        WHERE r.tenant_id=#{tenant} AND r.status IN (1,2) AND r.is_deleted=0 AND a.is_enabled=1 AND a.is_deleted=0
+        AND g.is_enabled=1 AND a.secret_ref IS NOT NULL AND r.service_type IN ('SIGN','INVOICE','CREDIT','OCR')
+        AND (d.id IS NULL OR (d.retry_at&lt;=UTC_TIMESTAMP(3) AND d.is_done=0 AND d.attempts&lt;8))
+        AND (r.service_type&lt;>'INVOICE' OR EXISTS(SELECT 1 FROM fin_invoice i WHERE i.tenant_id=r.tenant_id
+        AND i.id=r.entity_id AND i.customer_id=r.customer_id AND i.status=2 AND i.is_deleted=0))
+        ORDER BY IFNULL(d.attempts,0),r.id LIMIT 10
+    </select>
+    <select id="pending" resultType="cn.iocoder.yudao.module.haiyu.api.integration.ProviderQueueApi$Pending">
+        SELECT r.job_key,r.account_id,r.service_type,r.action_code,r.version_ref
+        FROM sys_channel_receipt r JOIN sys_provider_dispatch d
+        ON d.tenant_id=r.tenant_id AND d.job_key=r.job_key
+        WHERE r.tenant_id=#{tenant} AND r.state='WAIT' AND r.action_code&lt;>'MESSAGE'
+        AND d.is_done=0 AND d.attempts&lt;8 AND d.retry_at&lt;=UTC_TIMESTAMP(3)
+        ORDER BY d.retry_at, d.id LIMIT 10
+    </select>
+    <select id="amendments" resultType="cn.iocoder.yudao.module.haiyu.api.integration.ProviderQueueApi$Amendment">
+        SELECT r.job_key,r.account_id,r.action_code,r.version_ref,k.provider_ref,c.change_no,c.amount_diff_cent,
+        c.from_revision_no,c.to_revision_no,c.change_type,c.change_snapshot
+        FROM sys_channel_receipt r JOIN sys_provider_account a ON a.tenant_id=r.tenant_id
+        AND a.id=r.account_id AND a.secret_ref=r.version_ref AND a.is_enabled=1 AND a.is_deleted=0
+        JOIN rent_order_change c ON c.tenant_id=r.tenant_id AND r.job_key=CONCAT('change:',c.id)
+        JOIN rent_contract k ON k.tenant_id=c.tenant_id AND k.order_id=c.order_id AND k.sign_status=3
+        AND k.provider_account_id=r.account_id AND k.is_deleted=0
+        JOIN rent_rental_order o ON o.tenant_id=c.tenant_id AND o.id=c.order_id
+          AND o.current_revision_no=c.from_revision_no AND o.is_deleted=0
+        LEFT JOIN sys_provider_dispatch d ON d.tenant_id=r.tenant_id AND d.job_key=r.job_key
+        WHERE (d.id IS NULL OR (d.is_done=0 AND d.attempts&lt;8 AND d.retry_at&lt;=UTC_TIMESTAMP(3)))
+        AND r.tenant_id=#{tenant} AND r.state='READY' AND r.action_code IN ('AMEND','VOID')
+        AND c.status=2 AND c.is_deleted=0
+        AND <include refid="cn.iocoder.yudao.module.haiyu.dal.mysql.fulfillment.AgreementCallbackMapper.currentContract"/>
+        ORDER BY r.id LIMIT 10
+    </select>
+    <select id="reversals" resultType="cn.iocoder.yudao.module.haiyu.api.integration.ProviderQueueApi$Reversal">
+        SELECT c.job_key,c.account_id,c.amount_cent,c.authorization_cipher FROM sys_channel_receipt c
+        LEFT JOIN sys_provider_dispatch d ON c.tenant_id=d.tenant_id AND d.job_key=c.job_key
+        WHERE c.tenant_id=#{tenant} AND c.service_type='CREDIT' AND c.action_code='REVERSE' AND c.state='READY'
+        AND (d.id IS NULL OR (d.is_done=0 AND d.attempts&lt;8 AND d.retry_at&lt;=UTC_TIMESTAMP(3)))
+        ORDER BY c.id LIMIT 10
+    </select>
+    <select id="releases" resultType="cn.iocoder.yudao.module.haiyu.api.integration.ProviderQueueApi$Release">
+        SELECT a.action_no,a.provider_account_id,a.amount_cent,b.provider_ref FROM fin_deposit_action a
+        JOIN fin_deposit_action b ON a.tenant_id=b.tenant_id AND a.deposit_id=b.deposit_id
+        AND b.provider_account_id=a.provider_account_id AND b.action_type=2 AND b.status=3 AND b.is_deleted=0
+        LEFT JOIN sys_provider_dispatch d ON d.tenant_id=a.tenant_id AND d.job_key=CONCAT('release:',a.action_no)
+        WHERE a.tenant_id=#{tenant} AND a.action_type=3 AND a.status=2 AND a.is_deleted=0
+        AND NOT EXISTS(SELECT 1 FROM sys_channel_receipt c WHERE c.tenant_id=a.tenant_id
+        AND c.job_key=CONCAT('release:',a.action_no) AND c.state&lt;>'READY')
+        AND (d.id IS NULL OR (d.is_done=0 AND d.attempts&lt;8 AND d.retry_at&lt;=UTC_TIMESTAMP(3))) ORDER BY a.id LIMIT 10
+    </select>
+    <select id="invoice" resultType="cn.iocoder.yudao.module.haiyu.api.integration.ProviderQueueApi$Invoice">
+        SELECT amount_cent,request_no,original_invoice_id FROM fin_invoice WHERE tenant_id=#{tenant} AND id=#{id}
+        AND status=2 AND is_deleted=0
+    </select>
+    <select id="deposit" resultType="cn.iocoder.yudao.module.haiyu.api.integration.ProviderQueueApi$Deposit">
+        SELECT d.amount_cent,o.rent_end_at FROM fin_deposit d JOIN rent_rental_order o
+        ON o.tenant_id=d.tenant_id AND o.id=d.order_id
+        WHERE d.tenant_id=#{tenant} AND d.order_id=#{id} AND d.deposit_type=1 AND d.status=1 AND d.deposit_mode=1
+        AND o.status=1 AND o.pay_expire_at>UTC_TIMESTAMP(3) AND d.is_deleted=0 AND o.is_deleted=0
+    </select>
+    <select id="identityReady" resultType="long">
+        SELECT COUNT(*) FROM sys_channel_receipt WHERE tenant_id=#{tenant} AND job_key=#{key}
+        AND account_id=#{account} AND version_ref=#{version} AND service_type='IDENTITY' AND state='READY'
+    </select>
+    <update id="failExpired">
+        UPDATE sys_channel_receipt SET state='FAILED'
+        WHERE tenant_id=#{tenant} AND job_key=#{job.request} AND account_id=#{job.account}
+        AND service_type='CREDIT' AND version_ref=#{job.version} AND action_code='SUBMIT' AND state='READY'
+    </update>
+    <update id="submit">
+        UPDATE sys_channel_receipt SET state='WAIT', amount_cent=#{amount}
+        WHERE tenant_id=#{tenant} AND job_key=#{job.request} AND state='READY' AND digest IS NULL
+        AND service_type=#{job.type} AND account_id=#{job.account} AND version_ref=#{job.version} AND action_code='SUBMIT'
+    </update>
+    <update id="amend">
+        UPDATE sys_channel_receipt SET state='WAIT'
+        WHERE tenant_id=#{tenant} AND job_key=#{item.jobKey} AND state='READY' AND digest IS NULL
+        AND account_id=#{item.accountId} AND version_ref=#{item.versionRef} AND amount_cent=ABS(#{item.amountDiffCent})
+        AND action_code=#{item.actionCode} AND service_type='SIGN'
+    </update>
+    <update id="finishIdentity">
+        UPDATE sys_channel_receipt SET state=IF(#{valid}, 'SUCCESS', 'FAILED')
+        WHERE tenant_id=#{tenant} AND state='READY' AND action_code='SUBMIT'
+          AND ((job_key=#{request} AND service_type='OCR')
+            OR (job_key=CONCAT('identity:',#{request}) AND service_type='IDENTITY'))
+    </update>
+    <update id="claim">
+        UPDATE sys_provider_dispatch SET retry_at=TIMESTAMPADD(SECOND,LEAST(1800,90*(attempts+1)),UTC_TIMESTAMP(3)),
+        attempts=attempts+1 WHERE tenant_id=#{tenant} AND job_key=#{key} AND is_done=0 AND attempts&lt;8 AND retry_at&lt;=UTC_TIMESTAMP(3)
+    </update>
+    <insert id="prepareRelease">
+        INSERT INTO sys_channel_receipt(tenant_id,job_key,service_type,account_id,version_ref,action_code,amount_cent)
+        VALUES(#{tenant},#{key},'CREDIT',#{account},#{version},'RELEASE',#{amount})
+        ON DUPLICATE KEY UPDATE job_key=#{key}
+    </insert>
+    <update id="submitRelease">
+        UPDATE sys_channel_receipt SET state='WAIT', version_ref=#{version}
+        WHERE tenant_id=#{tenant} AND job_key=#{key} AND state='READY' AND digest IS NULL
+          AND service_type='CREDIT' AND account_id=#{account} AND amount_cent=#{amount}
+          AND action_code=IF(#{reverse},'REVERSE','RELEASE') AND (version_ref=#{version} OR #{reverse}=1)
+    </update>
+</mapper>

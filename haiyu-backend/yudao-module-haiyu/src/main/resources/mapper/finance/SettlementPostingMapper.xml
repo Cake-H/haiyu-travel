@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.SettlementPostingMapper">
+
+    <select id="lockOrder" useCache="false" flushCache="true" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.SettlementPostingMapper$Order">
+        SELECT tenant_id,id,customer_id,store_id,vehicle_id,status,current_revision_no,payable_cent,deposit_cent,quote_id
+        FROM rent_rental_order WHERE tenant_id=#{tenant} AND id=#{orderId} AND is_deleted=0 FOR UPDATE
+    </select>
+
+    <update id="settleRevision">
+        UPDATE fin_settlement s JOIN fin_settlement_revision r ON r.tenant_id=s.tenant_id
+          AND r.settlement_id=s.id AND r.revision_no=s.current_revision_no
+        SET s.status=3,s.settled_at=UTC_TIMESTAMP(3)
+        WHERE s.tenant_id=#{tenant} AND s.order_id=#{orderId} AND s.status=2 AND r.id=#{revision} AND r.difference_cent=#{amount}
+          AND r.order_revision_no=#{orderRevision} AND s.is_deleted=0 AND r.is_deleted=0 AND r.currency_code='CNY'
+    </update>
+
+    <select id="lockDeposits" useCache="false" flushCache="true" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.SettlementPostingMapper$Deposit">
+        SELECT d.id,CAST(d.amount_cent AS SIGNED) -
+            (SELECT COALESCE(SUM(a.amount_cent),0) FROM fin_deposit_action a
+             WHERE a.tenant_id=d.tenant_id AND a.deposit_id=d.id AND a.status=3 AND a.action_type IN (4,5)
+               AND a.is_deleted=0 AND NOT EXISTS (SELECT 1 FROM fin_fund_ledger l JOIN fin_fund_ledger v
+                   ON v.tenant_id=l.tenant_id AND v.reversal_ledger_id=l.id AND v.source_type=5
+                 WHERE l.tenant_id=a.tenant_id AND l.source_type=3 AND l.source_id=a.id)
+            ) AS remaining,i.id AS item_id,p.id AS payment_id,p.provider_account_id FROM fin_deposit d
+        JOIN fin_payment_item i ON i.tenant_id=d.tenant_id AND i.deposit_id=d.id
+        JOIN fin_payment p ON p.tenant_id=i.tenant_id AND p.id=i.payment_id AND p.order_id=d.order_id
+        WHERE d.tenant_id=#{tenant} AND d.order_id=#{orderId} AND d.deposit_type=#{type} AND d.status=2 AND p.status=3
+          AND i.amount_cent=d.amount_cent AND i.account_type=d.deposit_type+2 AND p.store_id=d.store_id
+          AND p.payment_method=1 AND p.currency_code='CNY' AND p.pay_order_id IS NOT NULL
+          AND d.deposit_mode=1 AND d.is_deleted=0 AND i.is_deleted=0 AND p.is_deleted=0
+          AND NOT EXISTS(SELECT 1 FROM fin_deposit_action a WHERE a.tenant_id=d.tenant_id
+            AND a.deposit_id=d.id AND a.action_type IN (4,5) AND a.status IN (1,2) AND a.is_deleted=0)
+        FOR UPDATE
+    </select>
+
+    <insert id="createRefund" useGeneratedKeys="true" keyProperty="key.id">
+        INSERT INTO fin_refund(tenant_id,refund_no,payment_id,order_id,store_id,provider_account_id,
+            refund_cent,reason,applicant_staff_id,status)
+        VALUES(#{tenant},#{number},#{paymentId},#{orderId},#{store},#{provider},#{amount},#{reason},#{staff},1)
+    </insert>
+
+    <insert id="insertRefundItem">
+        INSERT INTO fin_refund_item(tenant_id,refund_id,payment_item_id,refund_cent) VALUES(#{tenant},#{refund},#{item},#{amount})
+    </insert>
+
+    <update id="reserveDeposit">
+        UPDATE fin_deposit SET status=3 WHERE tenant_id=#{tenant} AND id=#{deposit} AND status=2 AND is_deleted=0
+    </update>
+
+    <insert id="insertReleaseActions">
+        INSERT INTO fin_deposit_action(tenant_id,action_no,deposit_id,action_type,provider_account_id,amount_cent,status)
+        SELECT d.tenant_id,UUID(),d.id,3,e.provider_account_id,d.amount_cent,2
+        FROM fin_deposit d JOIN cust_credit_eval e ON d.tenant_id=e.tenant_id AND d.credit_eval_id=e.id
+        WHERE d.tenant_id=#{tenant} AND d.order_id=#{orderId} AND d.status=2 AND d.deposit_mode=2 AND d.is_deleted=0
+          AND NOT EXISTS(SELECT 1 FROM fin_deposit_action a WHERE a.tenant_id=d.tenant_id AND a.deposit_id=d.id
+            AND a.action_type IN (3,4) AND a.status IN (1,2,3) AND a.is_deleted=0)
+    </insert>
+
+    <update id="markReleasing">
+        UPDATE fin_deposit d SET d.status=3 WHERE d.tenant_id=#{tenant} AND d.order_id=#{orderId} AND d.status=2
+          AND d.deposit_mode=2 AND EXISTS(SELECT 1 FROM fin_deposit_action a
+            WHERE a.tenant_id=d.tenant_id AND a.deposit_id=d.id AND a.action_type=3 AND a.status=2)
+    </update>
+    <insert id="insertAction">
+        INSERT INTO fin_deposit_action(tenant_id,action_no,deposit_id,action_type,refund_id,amount_cent,status)
+        VALUES(#{tenant},#{number},#{deposit},5,#{refund},#{amount},1)
+    </insert>
+    <insert id="insertDeposit">
+        INSERT INTO fin_deposit(tenant_id,deposit_no,order_id,store_id,deposit_type,deposit_mode,amount_cent)
+        VALUES(#{tenant},#{number},#{orderId},#{store},#{type},1,#{amount})
+    </insert>
+    <update id="cancelDeposit">
+        UPDATE fin_deposit SET status=6 WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND status=1 AND is_deleted=0
+    </update>
+
+    <select id="countHeld" resultType="int" useCache="false" flushCache="true">
+        SELECT COUNT(*) FROM fin_deposit WHERE tenant_id=#{tenant} AND order_id=#{orderId}
+          AND deposit_type=#{type} AND deposit_mode=1 AND status=2 AND is_deleted=0
+    </select>
+</mapper>

@@ -1,0 +1,75 @@
+<view class="hero" style="padding-top:{{top}}px">
+  <view class="brand" style="height:{{height}}px"><image src="/assets/icons/mark.svg"/>海域租车</view>
+  <image class="silver" src="/assets/silver.webp" mode="scaleToFill"/>
+  <view class="hero-copy">
+    <view class="headline">驰向山海</view>
+    <view class="edition">HAIYU RENTALS</view>
+  </view>
+</view>
+<view class="screen content">
+  <view class="model-search row">
+    <image class="lens" src="/assets/icons/search.svg"/>
+    <input class="flex" placeholder="搜索品牌或车型" maxlength="40" value="{{keyword}}" bindinput="keyword" bindconfirm="search" confirm-type="search"/>
+    <view class="go-search" bindtap="search">搜索</view>
+  </view>
+  <view class="panel query">
+    <view class="row modes">
+      <view class="mode {{!delivery?'on':''}}" bindtap="changeMode" data-mode="pickup">到店自取</view>
+      <view class="mode {{delivery?'on':''}}" bindtap="changeMode" data-mode="delivery">送车上门</view>
+      <view class="caption flex">{{delivery?'到店归还':'同店取还'}}</view>
+    </view>
+    <view class="row location tap" bindtap="open" data-sheet="store">
+      <image src="/assets/icons/pin.svg" class="pin"/>
+      <view class="flex clip">{{store.name || (loading?'正在查找门店':'选择取车门店')}}</view>
+      <view class="caption">换门店</view><view class="arrow"></view>
+    </view>
+    <block wx:if="{{delivery}}">
+      <view class="line" bindtap="locate">{{point.address || '地图选择送车地址'}}<view class="arrow"></view></view>
+      <input class="field" placeholder="补充楼栋、门牌号" maxlength="60" value="{{extra}}" bindinput="input"/>
+    </block>
+    <view class="row schedule tap" data-sheet="dates" bindtap="open">
+      <view wx:for="{{parts}}" wx:key="part" data-sheet="dates" data-part="{{item.part}}" catchtap="open" class="stop {{index?'right':''}}">
+        <view class="caption">{{index?'还车':'取车'}} · {{item.week}}</view>
+        <view class="date">{{item.date}}</view>
+        <view class="hour">{{item.time}}<view class="down"></view></view>
+      </view>
+      <view class="trip-length"><view>{{when.days}} 天</view></view>
+    </view>
+    <view class="error" wx:if="{{error}}" bindtap="load">{{error}}</view>
+    <button class="primary" bindtap="search" loading="{{loading}}" disabled="{{loading}}">{{error?'重新加载':delivery && !point?'选择送车地址':'立即选车'}}<view class="forward"></view></button>
+  </view>
+  <view class="shortcuts">
+    <view class="shortcut tap" bindtap="benefit"><image class="icon" src="/assets/icons/coupon.svg"/>优惠券</view>
+    <view class="shortcut tap" bindtap="credit"><image class="icon" src="/assets/icons/shield.svg"/>信用免押</view>
+    <view class="shortcut tap" bindtap="verify"><image class="icon" src="/assets/icons/card.svg"/>驾照认证</view>
+    <view class="shortcut tap" bindtap="support"><image class="icon" src="/assets/icons/support.svg"/>客服救援</view>
+    <view class="shortcut tap" bindtap="international"><image class="icon" src="/assets/icons/globe.svg"/>国际租车</view>
+  </view>
+  <block wx:if="{{featured.length}}">
+    <view class="row featured-title"><view class="title">本期可选车型</view><view class="caption" data-all="{{true}}" bindtap="search">全部车型　›</view></view>
+    <scroll-view scroll-x class="rail" show-scrollbar="{{false}}">
+      <view class="feature tap" wx:for="{{featured}}" wx:key="id" bindtap="search" data-car="{{item.id}}">
+        <image src="{{item.picture || '/assets/coastal.webp'}}" mode="aspectFill"/>
+        <view class="feature-info"><view class="clip">{{item.name}}</view><text>{{item.dailyText}} / 天</text></view>
+      </view>
+    </scroll-view>
+  </block>
+  <view class="row travel" wx:else>
+    <view class="route-tile" bindtap="open" data-sheet="store"><image mode="aspectFill" src="/assets/coastal.webp"/><text>探索门店　↗</text></view>
+    <view class="route-tile" bindtap="open" data-sheet="dates"><image mode="aspectFill" src="/assets/arrival.webp"/><text>规划行程　↗</text></view>
+  </view>
+</view>
+<view wx:if="{{sheet==='store'}}" class="mask" bindtap="close">
+  <view class="sheet" catchtap="stop">
+    <view class="row heading">选择取车门店<view class="sheet-close" bindtap="close">×</view></view>
+    <view class="row"><input class="field flex" placeholder="城市、门店或地址" value="{{storeQuery}}" bindinput="findStore"/><button class="outline small" bindtap="nearby">离我最近</button></view>
+    <scroll-view scroll-y style="max-height:54vh">
+      <view wx:for="{{visibleStores}}" wx:key="id" class="line" data-index="{{index}}" bindtap="select">
+        <view class="flex"><view>{{item.name}}</view><view class="caption">{{item.address}}　{{item.distance}}</view><view class="caption">{{item.hours || '营业时间请咨询门店'}}</view></view>
+        <text class="gold">{{item.id===store.id?'已选':'›'}}</text>
+      </view>
+      <view wx:if="{{!visibleStores.length}}" class="empty">暂无匹配门店</view>
+    </scroll-view>
+  </view>
+</view>
+<trip-calendar initial-part="{{calendarPart}}" wx:if="{{sheet==='dates'}}" start-date="{{startDate}}" end-date="{{endDate}}" start-time="{{startTime}}" end-time="{{endTime}}" zone="{{store.zone}}" bind:close="close" bind:confirm="save"/>

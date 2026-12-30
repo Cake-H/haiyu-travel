@@ -1,0 +1,58 @@
+"""从后端根目录运行。仅在项目助手创建的临时 MySQL 执行独立验收 SQL。"""
+import runpy
+import subprocess
+import tempfile
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+helper = runpy.run_path('yudao-module-haiyu-mini/scripts/test_mysql.py')
+root = Path('yudao-module-haiyu/src/main/resources/mapper')
+
+
+def sql(name, statement, **params):
+    doc = ET.parse(next(root.rglob(name+'.xml')))
+    item = doc.find(f"*[@id='{statement}']")
+    assert not list(item)
+    text = item.text
+    for key, value in params.items():
+        text = text.replace('#{' + key + '}', str(value))
+    assert '#{' not in text
+    return text
+
+
+def verify(args, env):
+    helper['prepare'](args, env)
+
+    def run(query):
+        return subprocess.check_output(['mysql', *args, '-BN', 'haiyu_dev'],
+                                       input=query.encode(), env=env).decode().splitlines()
+
+    run("""INSERT INTO cust_customer(id,tenant_id,home_store_id,customer_no,member_user_id)
+           VALUES (80001,88,1,'AUDIT',801);
+           INSERT INTO rent_rental_order(id,tenant_id,order_no,customer_id,store_id,return_store_id,
+                   model_id,vehicle_id,origin_type,pickup_type,return_type,rent_start_at,rent_end_at,
+                   pay_expire_at,payable_cent,deposit_cent,currency_code,quote_id)
+           WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM seq WHERE n<102)
+           SELECT n,88,CONCAT('A',n),80001,1,1,1,n,1,1,1,'2030-01-01','2030-01-02',
+                   IF(n=102,UTC_TIMESTAMP()+INTERVAL 1 HOUR,'2020-01-01'),200,0,
+                   IF(n=102,'USD','CNY'),n FROM seq""")
+    bill = run(sql('RentalPaymentMapper', 'lockRent', tenant=88, number="'A102'", member=801))
+    print('lockRent', bill)
+    if bill:
+        run(sql('RentalPaymentMapper','insertPayment',tenant=88, number="'AUDIT'", orderId=102,
+                store=1,provider=2,amount=200,deadline="'2030-01-01'",payId=700,revision='NULL',change='NULL'))
+        print('currencies', run('SELECT o.currency_code,p.currency_code FROM rent_rental_order o '
+                                'JOIN fin_payment p ON p.order_id=o.id AND p.tenant_id=o.tenant_id WHERE o.id=102'))
+    due = sql('RentalExpiryMapper','selectExpired', tenant=88)
+    runs = [[int(line.split()[0]) for line in run(due)] for _ in range(3)]
+    print('expiry (unchanged after rollback)', [(len(ids),min(ids),max(ids),101 in ids) for ids in runs])
+    print('eligible',run('SELECT COUNT(*) FROM rent_rental_order WHERE tenant_id=88 AND pay_expire_at<UTC_TIMESTAMP()'))
+    print('control after first 100 clear',run('UPDATE rent_rental_order SET status=8 WHERE tenant_id=88 AND id<=100;'+due))
+
+    run("UPDATE rent_rental_order SET is_deleted=1 WHERE id=101 AND tenant_id=88")
+    print('deleted order web',run(sql('RentalBookingMapper','lockExisting',tenant=88,quote=101)))
+    print('deleted order mini',run(sql('RentalReservationMapper','selectNumbers',tenant=88,quote=101,customer=80001)))
+
+
+with tempfile.TemporaryDirectory(prefix='haiyu-phase08-') as path:
+    helper['run'](path, verify)

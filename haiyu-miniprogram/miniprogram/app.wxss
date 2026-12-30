@@ -1,0 +1,73 @@
+page {
+  --gold:#906423;
+  --muted:#6b707b;
+  --line:#e9ebee;
+  --silver:#f4f5f7;
+  --ink:#171b22;
+  background:var(--silver);
+  color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:28rpx;
+  line-height:1.5;
+  font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+}
+view,button,input,textarea,scroll-view {box-sizing:border-box}
+button {background:transparent;color:inherit;font-size:inherit;border-radius:12rpx;padding:0;line-height:1.4;margin:0}
+button::after {border:none}
+button[disabled] {opacity:.48;color:inherit}
+button:active,.tap:active {opacity:.72}
+.screen {padding:24rpx 24rpx calc(164rpx + env(safe-area-inset-bottom))}
+.panel {
+  background:white;
+  border-radius:16rpx;
+  padding:28rpx;
+  margin-bottom:18rpx;
+  box-shadow:0 4rpx 16rpx rgba(29,38,55,.032);
+  overflow:hidden;
+}
+.row,.line,.dock {display:flex;align-items:center;justify-content:space-between;gap:16rpx}
+.line {min-height:88rpx;padding:18rpx 0;border-bottom:1rpx solid var(--line)}
+.line:last-child {border:none}
+.line:active {background:#fafafb}
+.flex {flex:1;min-width:0}
+.clip {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.caption {color:var(--muted);font-size:24rpx}
+.gold,.price {color:var(--gold)}
+.price {font-size:40rpx;font-weight:600;letter-spacing:-1rpx;line-height:1.2}
+.heading {font-size:36rpx;font-weight:600;margin-bottom:16rpx}
+.title {font-size:32rpx;font-weight:600}
+.eyebrow {font:600 20rpx Arial;color:var(--gold);letter-spacing:3rpx;margin-bottom:12rpx}
+button.primary,button.outline {width:100%;margin-left:0;margin-right:0;line-height:1.4}
+button.small,.row > button,.dock button {width:auto}
+.primary,.outline {display:flex;align-items:center;justify-content:center;min-height:88rpx;padding:14rpx 28rpx;font-weight:500;border-radius:12rpx}
+.primary {color:#ffe4ae;background:linear-gradient(110deg,#323641,#15181e 78%);font-size:31rpx}
+.primary[disabled] {background:#e5e7eb;color:#818690;opacity:1}
+.outline {color:var(--ink);border:1px solid #d5d8de;background:white}
+.small {font-size:25rpx;min-height:68rpx;padding:10rpx 20rpx}
+.dock {position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1rpx solid var(--line);padding:18rpx 28rpx calc(18rpx + env(safe-area-inset-bottom));z-index:5;box-shadow:0 -8rpx 40rpx #17203608}
+.dock button {min-width:258rpx}
+.field {width:100%;height:88rpx;border:1rpx solid #eceef1;border-radius:10rpx;background:#f6f7f9;padding:18rpx;margin:18rpx 0;font-size:28rpx}
+textarea.field {height:172rpx}
+.empty {text-align:center;color:var(--muted);padding:70rpx 24rpx}
+.error {color:#ab402a;text-align:center;padding:20rpx;font-size:26rpx}
+.tabs {display:flex;gap:10rpx;margin-bottom:22rpx;align-items:center}
+.pill {flex:1;text-align:center;padding:16rpx 8rpx;background:#fff;border-radius:10rpx;color:var(--muted);font-size:26rpx}
+.selected {background:#22262f;color:#f9dfac}
+.photo {width:100%;height:400rpx;border-radius:14rpx;display:block}
+.space {margin-top:24rpx}
+.note {font-size:26rpx;color:#5c626d;line-height:1.7}
+.mask {position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(10,16,26,.45);z-index:20}
+.sheet {position:absolute;bottom:0;left:0;right:0;background:#fff;border-radius:28rpx 28rpx 0 0;padding:30rpx 30rpx calc(32rpx + env(safe-area-inset-bottom));animation:rise .2s ease-out}
+@keyframes rise {from {transform:translateY(6%);opacity:.6} to {transform:translateY(0);opacity:1}}
+.sheet-close {width:68rpx;text-align:center;line-height:68rpx;margin-right:-16rpx;font-size:46rpx;font-weight:300;color:#555c65}
+.icon {width:44rpx;height:44rpx;display:block;flex:none}
+.arrow {width:13rpx;height:13rpx;border:solid #898e96;border-width:0 3rpx 3rpx 0;transform:rotate(-45deg);margin:0 5rpx;flex:none}
+.tag {background:#faf4e8;color:#865a19;border-radius:6rpx;padding:5rpx 12rpx;font-size:22rpx;white-space:nowrap}
+.shortcuts {display:flex;justify-content:space-around;padding:24rpx 0;gap:8rpx}
+.shortcut {display:flex;align-items:center;flex-direction:column;gap:12rpx;min-width:0;flex:1;font-size:24rpx;white-space:nowrap}
+.shortcut .icon {width:54rpx;height:54rpx}
+.pass {background:linear-gradient(115deg,#171a20,#343942 75%,#494d56);color:white;position:relative}
+.pass .eyebrow {color:#ebcd95}
+.pass .caption {color:#d3d6dc}
+.pass .gold {color:#f1d29a}

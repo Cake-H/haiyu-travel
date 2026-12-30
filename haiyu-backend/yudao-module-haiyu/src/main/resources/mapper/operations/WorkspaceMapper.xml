@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.operations.WorkspaceMapper">
+    <sql id="storeIds">
+        <choose>
+            <when test="ids != null and !ids.isEmpty()">
+                <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+            </when>
+            <otherwise>(NULL)</otherwise>
+        </choose>
+    </sql>
+
+    <select id="selectPreparation" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.operations.WorkspaceMapper$StoreCount">
+        SELECT store_id, COUNT(*) FROM fleet_vehicle
+        WHERE tenant_id=#{tenant} AND store_id IN <include refid="storeIds"/> AND status=3 AND is_deleted=0 GROUP BY store_id
+    </select>
+
+    <select id="selectTickets" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.operations.WorkspaceMapper$StoreCount">
+        SELECT store_id, COUNT(*) FROM svc_ticket
+        WHERE tenant_id=#{tenant} AND store_id IN <include refid="storeIds"/> AND status IN (1,2,3) AND is_deleted=0 GROUP BY store_id
+    </select>
+
+    <select id="selectAvailable" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.operations.WorkspaceMapper$StoreCount">
+        SELECT v.store_id, COUNT(DISTINCT v.id)
+        FROM fleet_vehicle v
+        JOIN rent_stock_calendar s ON s.tenant_id=v.tenant_id AND s.store_id=v.store_id AND s.vehicle_id=v.id
+            AND s.model_id=v.model_id AND s.stock_date=#{day} AND s.stock_status=1 AND s.is_deleted=0
+        JOIN fleet_car_model m ON m.tenant_id=v.tenant_id AND m.id=v.model_id AND m.status=2 AND m.is_deleted=0
+        JOIN product_spu p ON p.tenant_id=m.tenant_id AND p.id=m.spu_id AND p.status=1 AND p.deleted=0
+        JOIN rent_price_calendar c ON c.tenant_id=v.tenant_id AND c.store_id=v.store_id AND c.model_id=v.model_id
+            AND c.price_date=#{day} AND c.is_deleted=0
+        JOIN rent_price_plan r ON r.tenant_id=c.tenant_id AND r.store_id=c.store_id AND r.id=c.plan_id
+            AND r.model_id=c.model_id AND r.is_deleted=0 AND r.status=2 AND r.currency_code='CNY' AND r.effective_at&lt;=#{now}
+            AND (r.expire_at IS NULL OR r.expire_at>#{now})
+        WHERE v.tenant_id=#{tenant} AND v.store_id IN <include refid="storeIds"/> AND v.status=1 AND v.is_rentable=1 AND v.is_deleted=0
+        GROUP BY v.store_id
+    </select>
+
+    <select id="selectCreated" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.operations.WorkspaceMapper$StoreCount">
+        SELECT store_id, COUNT(*) FROM rent_rental_order
+        WHERE tenant_id=#{tenant} AND store_id IN <include refid="storeIds"/> AND is_deleted=0
+        AND gmt_create>=#{start} AND gmt_create&lt;#{end} GROUP BY store_id
+    </select>
+
+    <select id="selectPickup" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.operations.WorkspaceMapper$StoreCount">
+        SELECT store_id, COUNT(*) FROM rent_rental_order
+        WHERE tenant_id=#{tenant} AND store_id IN <include refid="storeIds"/> AND is_deleted=0
+        AND status=3 AND rent_start_at&lt;#{end} GROUP BY store_id
+    </select>
+
+    <select id="selectReturns" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.operations.WorkspaceMapper$StoreCount">
+        SELECT store_id, COUNT(*) FROM rent_rental_order
+        WHERE tenant_id=#{tenant} AND store_id IN <include refid="storeIds"/> AND is_deleted=0
+        AND status=4 AND rent_end_at&lt;#{end} GROUP BY store_id
+    </select>
+
+</mapper>

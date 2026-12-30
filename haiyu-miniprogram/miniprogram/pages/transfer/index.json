@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "车辆调拨",
+  "usingComponents": {
+    "trip-calendar": "/components/trip-calendar/index"
+  }
+}

@@ -1,0 +1,43 @@
+﻿核查项	后端相对路径	行号	定位
+模块依赖·含需区分的原生扩展点	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/framework/CommerceAccessConfiguration.java	4	import cn.iocoder.yudao.module.system.service.tenant.TenantService;
+模块依赖·含需区分的原生扩展点	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/AssistedCustomerServiceImpl.java	6	import cn.iocoder.yudao.module.member.service.user.MemberUserService;
+方案·参与事务未显式声明 rollbackFor	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/PrivateFileServiceImpl.java	52	@Transactional(propagation = Propagation.MANDATORY)
+方案·参与事务未显式声明 rollbackFor	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/PrivateFileServiceImpl.java	79	@Transactional(propagation = Propagation.MANDATORY)
+方案·参与事务未显式声明 rollbackFor	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/PrivateFileServiceImpl.java	95	@Transactional(propagation = Propagation.MANDATORY)
+方案·参与事务未显式声明 rollbackFor	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ProviderQueueServiceImpl.java	109	@Transactional(propagation = Propagation.MANDATORY)
+方案·参与事务未显式声明 rollbackFor	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ReceiptOutboxServiceImpl.java	32	@Transactional(propagation = Propagation.MANDATORY)
+强制条款·缺大括号	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderAccountServiceImpl.java	175	if (accounts.countMini(tenantId, app) != 1) throw invalidParamException("请先启用对应 AppID 的微信小程序");
+强制条款·缺大括号	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderAccountServiceImpl.java	196	if ("BRIDGE".equals(binding.entry().mode())) connectionCheck.requireBridge(type);
+强制条款·缺大括号	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderAccountServiceImpl.java	207	if (changed == 0) throw invalidParamException("账号或凭据版本已变更，请刷新");
+模块依赖·含需区分的原生扩展点	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderPayConfig.java	3	import cn.iocoder.yudao.module.pay.dal.dataobject.channel.PayChannelDO;
+模块依赖·含需区分的原生扩展点	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderPayConfig.java	7	import cn.iocoder.yudao.module.pay.service.channel.TenantPayConfig;
+强制条款·缺大括号	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderPayConfig.java	35	if (versions.size() != 1) return null;
+强制条款·缺大括号	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderPayConfig.java	46	if (!"wx_lite".equals(channel.getCode()) && !"alipay_wap".equals(channel.getCode())) return null;
+强制条款·缺大括号	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderPayConfig.java	47	if (channel.getTenantId() != runtime.tenant()) throw invalidParamException("支付渠道不匹配");
+强制条款·缺大括号	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderPayConfig.java	54	if (!c.apiKey().equals(route.external())) throw invalidParamException("商户绑定不匹配");
+模块依赖·含需区分的原生扩展点	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderRuntime.java	9	import cn.iocoder.yudao.module.system.service.social.TenantMiniClient;
+强制条款·缺大括号	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderRuntime.java	58	if (rows.size() > 1) throw invalidParamException("服务路由冲突，请联系管理员");
+强制条款·缺大括号	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderRuntime.java	96	if (tenant() != route.tenant()) throw exception(FORBIDDEN);
+强制条款·缺大括号	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderRuntime.java	100	if (!Objects.equals(route, require(route.type()))) throw invalidParamException("账号版本已更新，请重试");
+强制条款·缺大括号	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderVault.java	46	if (ciphertext.length > 8192) throw new IllegalArgumentException("凭据过长");
+强制条款·缺大括号	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderVault.java	68	if (reference == null) return null;
+强制条款·缺大括号	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderVault.java	69	if (!reference.matches("local:v[1-9][0-9]{0,8}")) throw new IllegalStateException("未知凭据引用");
+强制条款·缺大括号	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderVault.java	91	if (keyFile.isBlank()) throw new IllegalStateException("凭据主密钥未配置");
+强制条款·缺大括号	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderVault.java	93	if (key.length != 32) throw new IllegalStateException("凭据主密钥长度错误");
+模块依赖·含需区分的原生扩展点	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalCatalog.java	7	import cn.iocoder.yudao.module.trade.dal.dataobject.order.TradeOrderDO;
+模块依赖·含需区分的原生扩展点	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalCatalog.java	8	import cn.iocoder.yudao.module.trade.dal.dataobject.order.TradeOrderItemDO;
+模块依赖·含需区分的原生扩展点	yudao-module-haiyu/src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalCatalog.java	9	import cn.iocoder.yudao.module.trade.service.order.handler.TradeOrderHandler;
+强制条款·缺大括号	yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniTenantKnowledge.java	39	if (topics.isEmpty()) return Optional.empty();
+强制条款·缺大括号	yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniTenantKnowledge.java	42	if (intent.isEmpty()) return Optional.empty();
+强制条款·缺大括号	yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniChannelService.java	38	if (c.apiKey().equals(runtime.require("MINI").external())) id = c.templateId();
+强制条款·缺大括号	yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniChannelService.java	82	if (runtime.find(type).isEmpty()) return "";
+强制条款·缺大括号	yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniDocumentAdapter.java	53	if (!code.matches("0|-[1235]")) throw invalidParamException("实名服务暂不可用");
+强制条款·缺大括号	yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniDocumentAdapter.java	63	if (id.equals(masked)) return true;
+模块依赖·含需区分的原生扩展点	yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniMessageService.java	16	import cn.iocoder.yudao.module.system.service.social.SocialClientService;
+强制条款·缺大括号	yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderJob.java	46	if (tenant != runtime.tenant()) return;
+强制条款·缺大括号	yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniVendorHttp.java	45	if (access.route().id() != account || (expectedVersion != null && !expectedVersion.equals(access.route().version()))) throw invalidParamException("服务账号已变更");
+强制条款·缺大括号	yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniVendorTransport.java	46	if (response.statusCode() != 200) throw invalidParamException("外部服务不可用");
+强制条款·缺大括号	yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniVendorTransport.java	48	if (raw.length > MAX_RESPONSE) throw invalidParamException("外部回执过大");
+强制条款·缺大括号	yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniVendorTransport.java	52	if (!MessageDigest.isEqual(signature, expected)) throw invalidParamException("回执签名无效");
+强制条款·缺大括号	yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/TencentDocumentClient.java	40	if (account.route().id() != expected || !account.route().version().equals(version)) throw invalidParamException("核验账号已变更");
+强制条款·缺大括号	yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/TencentMapClient.java	27	if (res.path("status").asInt(-1) == 0) return res.path("result").path("address").asText();

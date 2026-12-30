@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.fulfillment.AgreementCallbackMapper">
+    <select id="lockAgreement" resultType="cn.iocoder.yudao.module.haiyu.api.fulfillment.ContractSigningApi$Agreement"
+            useCache="false" flushCache="true">
+        SELECT c.id, c.order_id, o.customer_id, k.id AS contract_id, k.order_revision_no AS contract_revision
+        FROM rent_order_change c JOIN rent_rental_order o
+        ON o.id=c.order_id AND o.tenant_id=c.tenant_id AND o.current_revision_no=c.from_revision_no
+        JOIN rent_contract k ON k.order_id=o.id AND k.tenant_id=o.tenant_id
+        WHERE c.tenant_id=#{tenant} AND c.id=#{id} AND c.change_no=#{number} AND c.status=2 AND c.is_deleted=0
+        AND k.provider_account_id=#{account} AND k.sign_status=3 AND k.is_deleted=0 AND o.is_deleted=0
+        AND (c.change_type=6)=#{cancel}
+        AND <include refid="currentContract"/>
+        AND k.provider_ref=#{ref} AND ABS(c.amount_diff_cent)=#{amount} FOR UPDATE
+    </select>
+    <update id="voidContract">
+        UPDATE rent_contract k JOIN rent_order_change c ON c.order_id=k.order_id AND c.tenant_id=k.tenant_id
+        JOIN rent_rental_order o ON o.tenant_id=c.tenant_id AND o.id=c.order_id
+        SET k.sign_status=5
+        WHERE k.tenant_id=#{tenant} AND k.id=#{agreement.contractId} AND k.order_id=#{agreement.orderId}
+          AND k.order_revision_no=#{agreement.contractRevision} AND k.sign_status=3 AND k.is_deleted=0
+          AND c.id=#{agreement.id} AND c.change_type=6 AND c.status=2 AND c.is_deleted=0
+          AND o.current_revision_no=c.from_revision_no AND o.is_deleted=0
+          AND <include refid="currentContract"/>
+    </update>
+
+    <!-- 申请、派发、回执使用同一版本条件。旧主合同仅在当前修订已归档补充协议时有效。 -->
+    <sql id="currentContract">
+        (k.order_revision_no=c.from_revision_no OR (k.order_revision_no &lt; c.from_revision_no
+          AND EXISTS (SELECT 1 FROM rent_order_change a
+            JOIN sys_file_link l ON l.tenant_id=a.tenant_id AND l.entity_type='RENT_CHANGE' AND l.entity_id=a.id
+            JOIN sys_file f ON f.tenant_id=l.tenant_id AND f.id=l.file_id
+            WHERE a.tenant_id=c.tenant_id AND a.order_id=c.order_id AND a.to_revision_no=c.from_revision_no
+              AND a.status=3 AND a.is_deleted=0 AND l.purpose_code='SIGNED' AND l.is_deleted=0
+              AND f.status=2 AND f.is_deleted=0 AND f.expires_at IS NULL AND f.security_level>=3
+              AND f.content_type='application/pdf')))
+    </sql>
+</mapper>

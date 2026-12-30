@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.integration.ProviderAccountMapper">
+    <select id="selectSummary" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.integration.ProviderAccountMapper$Summary">
+        SELECT a.id,a.service_type,a.provider_code,a.account_code,a.is_enabled,IFNULL(g.is_enabled,0) AS granted,
+               IFNULL(SUBSTRING(a.secret_ref,8),0) AS version_no,IF(g.usage_date=UTC_DATE(),g.used_today,0) AS used_today,
+               IFNULL(g.daily_limit,0) AS daily_limit
+        FROM sys_provider_account a LEFT JOIN sys_provider_grant g
+          ON g.tenant_id=a.tenant_id AND g.provider_code=a.provider_code
+        WHERE a.tenant_id=#{tenant} AND a.is_deleted=0 ORDER BY a.id DESC
+    </select>
+    <select id="selectAudit" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.integration.ProviderAccountMapper$Audit">
+        SELECT operator_id,action_code,version_no,gmt_create FROM sys_provider_audit
+        WHERE tenant_id=#{tenant} AND account_id=#{id} ORDER BY id DESC LIMIT 50
+    </select>
+    <insert id="logAction">
+        INSERT INTO sys_provider_audit(tenant_id,account_id,operator_id,action_code,version_no)
+        SELECT tenant_id,id,#{operator},#{action},IFNULL(SUBSTRING(secret_ref,8),0) FROM sys_provider_account
+        WHERE tenant_id=#{tenant} AND id=#{id} AND is_deleted=0
+    </insert>
+    <select id="active" resultType="cn.iocoder.yudao.module.haiyu.dal.dataobject.integration.ProviderAccountDO">
+        SELECT a.id,a.provider_code,a.secret_ref,a.external_account_ref
+        FROM sys_provider_account a JOIN sys_provider_grant g
+          ON g.tenant_id=a.tenant_id AND g.provider_code=a.provider_code
+        WHERE a.tenant_id=#{tenant} AND a.service_type=#{type} AND a.is_deleted=0 AND a.is_enabled=1
+          AND a.secret_ref IS NOT NULL AND g.is_enabled=1 LIMIT 2
+    </select>
+    <select id="grantTenant" resultType="long">
+        SELECT tenant_id FROM sys_provider_grant
+        WHERE tenant_id=#{tenant} AND provider_code=#{code} AND is_enabled=1
+        <if test="lock">FOR UPDATE</if>
+    </select>
+    <update id="reserve">
+        UPDATE sys_provider_grant SET used_today=IF(usage_date=UTC_DATE(),used_today+1,1),usage_date=UTC_DATE()
+        WHERE tenant_id=#{tenant} AND provider_code=#{code} AND is_enabled=1
+          AND (usage_date IS NULL OR usage_date!=UTC_DATE() OR used_today&lt;daily_limit)
+    </update>
+    <update id="external">
+        UPDATE sys_provider_account SET external_account_ref=#{ref}
+        WHERE tenant_id=#{tenant} AND id=#{id} AND is_deleted=0
+          AND (external_account_ref IS NULL OR CAST(external_account_ref AS BINARY)=#{ref})
+    </update>
+    <update id="enable">
+        UPDATE sys_provider_account SET is_enabled=#{enabled}
+        WHERE id=#{id} AND tenant_id=#{tenant} AND is_deleted=0
+        <choose>
+            <when test="version != null">AND secret_ref=#{version}</when>
+            <otherwise>AND secret_ref IS NULL</otherwise>
+        </choose>
+    </update>
+    <select id="knownReceipt" resultType="boolean">
+        SELECT COUNT(*)>0 FROM sys_channel_receipt r JOIN sys_provider_account a
+          ON a.tenant_id=r.tenant_id AND a.id=r.account_id AND a.service_type=r.service_type
+        JOIN sys_provider_grant g ON g.tenant_id=a.tenant_id AND g.provider_code=a.provider_code
+        WHERE r.tenant_id=#{tenant} AND r.account_id=#{id} AND r.service_type=#{type} AND r.version_ref=#{version}
+          AND a.is_deleted=0 AND g.is_enabled=1
+    </select>
+    <select id="previousVersions" resultType="int">
+        SELECT DISTINCT a.version_no FROM sys_provider_audit a
+        JOIN sys_provider_credential_version cur ON cur.tenant_id=a.tenant_id AND cur.account_id=a.account_id
+        JOIN pay_app p ON p.tenant_id=a.tenant_id AND p.id=#{app} AND p.app_key='haiyu-rental' AND p.deleted=0
+        WHERE a.tenant_id=#{tenant} AND a.account_id=#{account} AND a.action_code='ENABLE'
+          AND CONCAT('local:v',cur.version_no)=#{version} AND a.version_no=cur.version_no-1
+          AND cur.gmt_create>=TIMESTAMPADD(MINUTE,#{minutes},UTC_TIMESTAMP(3))
+    </select>
+    <select id="isRentalApp" resultType="boolean">
+        SELECT COUNT(*)=1 FROM pay_app WHERE tenant_id=#{tenant} AND id=#{app} AND deleted=0 AND app_key='haiyu-rental'
+    </select>
+</mapper>

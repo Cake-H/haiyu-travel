@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.RentalPaymentMapper">
+
+    <select id="lockRent" useCache="false" flushCache="true" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.RentalPaymentMapper$Bill">
+        SELECT o.id,o.store_id,o.payable_cent,o.deposit_cent,o.pay_expire_at,NULL AS supplement_id
+        FROM rent_rental_order o JOIN cust_customer c ON o.tenant_id=c.tenant_id AND o.customer_id=c.id
+        WHERE o.tenant_id=#{tenant} AND o.currency_code='CNY' AND o.order_no=#{number} AND c.member_user_id=#{member}
+          AND o.origin_type IN (1,2)
+          AND c.status=1 AND c.is_deleted=0 AND o.is_deleted=0 AND o.status=1
+          AND o.pay_expire_at&gt;UTC_TIMESTAMP(3) FOR UPDATE
+    </select>
+
+    <select id="lockSupplement" useCache="false" flushCache="true" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.RentalPaymentMapper$Bill">
+        SELECT o.id,o.store_id,r.difference_cent,0 AS deposit_cent,DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 30 MINUTE) AS deadline,r.id AS supplement_id
+        FROM rent_rental_order o JOIN fin_settlement s ON o.tenant_id=s.tenant_id AND o.id=s.order_id
+        JOIN fin_settlement_revision r ON s.tenant_id=r.tenant_id AND s.id=r.settlement_id
+          AND s.current_revision_no=r.revision_no AND o.current_revision_no=r.order_revision_no
+        WHERE o.tenant_id=#{tenant} AND o.currency_code='CNY' AND o.order_no=#{number} AND o.status=6 AND s.status=2 AND r.difference_cent&gt;0
+          AND s.is_deleted=0 AND s.store_id=o.store_id AND r.currency_code='CNY' AND r.is_deleted=0
+          AND o.is_deleted=0 AND EXISTS (SELECT 1 FROM cust_customer c
+            WHERE c.tenant_id=o.tenant_id AND c.id=o.customer_id AND c.member_user_id=#{member}
+              AND c.status=1 AND c.is_deleted=0) FOR UPDATE
+    </select>
+
+    <select id="lockDifference" useCache="false" flushCache="true" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.RentalPaymentMapper$Bill">
+        SELECT o.id,o.store_id,c.amount_diff_cent,0 AS deposit_cent,DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 30 MINUTE) AS deadline,c.id AS supplement_id
+        FROM rent_rental_order o JOIN rent_order_change c ON c.tenant_id=o.tenant_id AND c.order_id=o.id
+        JOIN cust_customer u ON u.tenant_id=o.tenant_id AND u.id=o.customer_id
+        WHERE o.tenant_id=#{tenant} AND o.currency_code='CNY' AND o.order_no=#{number} AND u.member_user_id=#{member} AND u.status=1 AND u.is_deleted=0
+          AND o.is_deleted=0 AND o.status BETWEEN 2 AND 4 AND c.status=2 AND c.amount_diff_cent&gt;0
+          AND c.from_revision_no=o.current_revision_no AND c.from_revision_no=#{revision} AND c.is_deleted=0 AND c.change_no=#{changeNo}
+          AND NOT EXISTS(SELECT 1 FROM sys_channel_receipt cr WHERE cr.tenant_id=c.tenant_id
+            AND cr.job_key=CONCAT('change:',c.id) AND cr.state&lt;&gt;'SUCCESS')
+        FOR UPDATE
+    </select>
+
+    <select id="selectAccounts" resultType="java.lang.Long">
+        SELECT a.id FROM sys_provider_account a JOIN sys_provider_grant g
+          ON g.tenant_id=a.tenant_id AND g.provider_code=a.provider_code
+        WHERE a.tenant_id=#{tenant} AND a.service_type='PAY' AND a.provider_code='WECHAT'
+          AND a.account_code=#{app} AND CAST(a.external_account_ref AS BINARY)=#{merchant} AND a.is_enabled=1
+          AND a.is_deleted=0 AND g.is_enabled=1
+    </select>
+
+    <select id="selectPending" useCache="false" flushCache="true" resultType="java.lang.Long">
+        SELECT pay_order_id FROM fin_payment p WHERE p.tenant_id=#{tenant} AND p.order_id=#{orderId}
+          AND provider_account_id=#{provider} AND store_id=#{store} AND currency_code='CNY'
+          AND amount_cent=#{amount} AND pay_order_id IS NOT NULL AND expire_at>UTC_TIMESTAMP(3)
+          AND EXISTS (SELECT 1 FROM pay_order po JOIN pay_app a ON a.tenant_id=po.tenant_id
+              AND a.id=po.app_id AND a.app_key='haiyu-rental' AND a.deleted=0 AND a.status=0
+              WHERE po.tenant_id=p.tenant_id AND po.id=p.pay_order_id AND po.deleted=0
+              AND po.status=0 AND po.user_type=1 AND po.user_id=#{member} AND po.expire_time>#{now}
+              AND CAST(po.merchant_order_id AS BINARY)=p.payment_no AND po.price=p.amount_cent)
+          AND amount_cent=(SELECT SUM(i.amount_cent) FROM fin_payment_item i
+              WHERE i.tenant_id=p.tenant_id AND i.payment_id=p.id AND i.is_deleted=0)
+          AND status IN (1,2) AND is_deleted=0 AND payment_method=1 AND settlement_revision_id &lt;=&gt; #{revision} AND change_id &lt;=&gt; #{change}
+    </select>
+
+    <select id="countActive" useCache="false" flushCache="true" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM fin_payment WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND is_deleted=0
+          AND settlement_revision_id &lt;=&gt; #{revision} AND change_id &lt;=&gt; #{change} AND status IN (1,2,3)
+    </select>
+
+    <select id="selectExpiredPending" useCache="false" flushCache="true"
+            resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.RentalPaymentMapper$ExpiredPending">
+        SELECT id,pay_order_id FROM fin_payment WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND is_deleted=0
+          AND settlement_revision_id &lt;=&gt; #{revision} AND change_id &lt;=&gt; #{change}
+          AND status IN (1,2) AND expire_at&lt;=UTC_TIMESTAMP(3)
+        FOR UPDATE
+    </select>
+
+    <insert id="insertPayment" useGeneratedKeys="true" keyProperty="key.id">
+        INSERT INTO fin_payment(tenant_id,payment_no,order_id,store_id,provider_account_id,
+            payment_method,amount_cent,currency_code,expire_at,pay_order_id,settlement_revision_id,change_id)
+        VALUES(#{tenant},#{number},#{orderId},#{store},#{provider},1,#{amount},'CNY',#{deadline},#{payId},#{revision},#{change})
+    </insert>
+
+    <select id="selectExtras" resultType="java.lang.Long">
+        SELECT COALESCE(SUM(i.amount_cent),0) FROM rent_order_item i
+        JOIN rent_rental_order o ON i.tenant_id=o.tenant_id AND i.order_id=o.id
+        WHERE i.tenant_id=#{tenant} AND i.order_id=#{orderId} AND i.revision_no=o.current_revision_no
+          AND i.fee_type=4 AND i.direction=1 AND i.is_deleted=0
+    </select>
+
+    <insert id="insertExtraItem">
+        INSERT INTO fin_payment_item(tenant_id,payment_id,line_no,account_type,amount_cent)
+        VALUES(#{tenant},#{paymentId},4,2,#{amount})
+    </insert>
+
+    <insert id="insertRentItem">
+        INSERT INTO fin_payment_item(tenant_id,payment_id,line_no,account_type,amount_cent)
+        VALUES(#{tenant},#{paymentId},1,1,#{amount})
+    </insert>
+
+    <insert id="insertDepositItems">
+        INSERT INTO fin_payment_item(tenant_id,payment_id,line_no,account_type,deposit_id,amount_cent)
+        SELECT tenant_id,#{paymentId},deposit_type+1,deposit_type+2,id,amount_cent FROM fin_deposit
+        WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND status=1 AND deposit_mode=1 AND is_deleted=0 AND ISNULL(#{supplement})
+    </insert>
+
+    <select id="sumItems" resultType="java.lang.Long">
+        SELECT COALESCE(SUM(amount_cent),0) FROM fin_payment_item
+        WHERE tenant_id=#{tenant} AND payment_id=#{paymentId} AND is_deleted=0
+    </select>
+
+    <select id="lockReceipt" useCache="false" flushCache="true" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.RentalPaymentMapper$Receipt">
+        SELECT id,order_id,amount_cent,status,provider_account_id,settlement_revision_id,change_id,
+               provider_trade_no FROM fin_payment
+        WHERE tenant_id=#{tenant} AND pay_order_id=#{payId} AND payment_no=#{number} AND payment_method=1 AND is_deleted=0 FOR UPDATE
+    </select>
+
+    <update id="closePayment">
+        UPDATE fin_payment SET status=5 WHERE tenant_id=#{tenant} AND id=#{paymentId} AND status IN (1,2) AND is_deleted=0
+    </update>
+
+    <insert id="insertLedger">
+        INSERT INTO fin_fund_ledger(tenant_id,ledger_no,store_id,order_id,provider_account_id,source_type,
+            source_id,source_line_no,account_type,direction,amount_cent,currency_code,booked_at)
+        SELECT p.tenant_id,UUID(),p.store_id,p.order_id,p.provider_account_id,1,p.id,i.line_no,i.account_type,
+            1,i.amount_cent,p.currency_code,#{paid} FROM fin_payment p JOIN fin_payment_item i
+          ON p.tenant_id=i.tenant_id AND p.id=i.payment_id
+        WHERE p.tenant_id=#{tenant} AND p.id=#{paymentId} AND i.is_deleted=0
+    </insert>
+
+    <update id="payChange">
+        UPDATE fin_payment p JOIN rent_order_change c ON c.tenant_id=p.tenant_id AND c.id=p.change_id
+        SET p.status=3,p.paid_at=#{paid},p.provider_trade_no=#{tradeNo}
+        WHERE p.tenant_id=#{tenant} AND p.id=#{paymentId} AND c.order_id=p.order_id AND c.amount_diff_cent=p.amount_cent
+          AND c.status=2 AND c.is_deleted=0 AND p.status IN (1,2) AND p.is_deleted=0
+    </update>
+
+    <update id="markPaid">
+        UPDATE fin_payment SET status=3,paid_at=#{paid},provider_trade_no=#{tradeNo} WHERE tenant_id=#{tenant} AND id=#{paymentId} AND status IN (1,2) AND is_deleted=0
+    </update>
+
+    <insert id="recordDeposits">
+        INSERT INTO fin_deposit_action(tenant_id,action_no,deposit_id,action_type,provider_account_id,
+            amount_cent,operated_at,status)
+        SELECT tenant_id,UUID(),deposit_id,1,#{provider},amount_cent,#{paid},3 FROM fin_payment_item
+        WHERE tenant_id=#{tenant} AND payment_id=#{paymentId} AND account_type IN (3,4) AND is_deleted=0
+    </insert>
+
+    <update id="confirmDeposits">
+        UPDATE fin_deposit SET status=2 WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND status=1 AND is_deleted=0
+    </update>
+
+
+    <select id="selectOrderId" resultType="long" useCache="false" flushCache="true">
+        SELECT order_id FROM fin_payment WHERE tenant_id=#{tenant} AND pay_order_id=#{payId}
+          AND payment_no=#{number} AND payment_method=1 AND currency_code='CNY' AND is_deleted=0
+    </select>
+
+    <update id="markLatePaid">
+        UPDATE fin_payment SET status=3,paid_at=#{paid},provider_trade_no=#{trade}
+        WHERE tenant_id=#{tenant} AND id=#{payment} AND status IN (1,2,5)
+          AND settlement_revision_id IS NULL AND change_id IS NULL AND is_deleted=0
+    </update>
+
+    <update id="markLateAuxPaid">
+        UPDATE fin_payment SET status=3,paid_at=#{paid},provider_trade_no=#{trade}
+        WHERE tenant_id=#{tenant} AND id=#{payment} AND status IN (1,2,5)
+          AND (settlement_revision_id IS NOT NULL OR change_id IS NOT NULL) AND is_deleted=0
+    </update>
+
+    <insert id="requestLateAuxRefund" useGeneratedKeys="true" keyProperty="key.id">
+        INSERT INTO fin_refund(tenant_id,refund_no,payment_id,order_id,store_id,provider_account_id,
+                               refund_cent,currency_code,reason,status)
+        SELECT p.tenant_id,UUID(),p.id,p.order_id,p.store_id,p.provider_account_id,
+               p.amount_cent,p.currency_code,#{reason},1
+        FROM fin_payment p
+        WHERE p.tenant_id=#{tenant} AND p.id=#{payment} AND p.status=3 AND p.is_deleted=0
+          AND (p.settlement_revision_id IS NOT NULL OR p.change_id IS NOT NULL)
+          AND NOT EXISTS (SELECT 1 FROM fin_refund r WHERE r.tenant_id=p.tenant_id
+                          AND r.payment_id=p.id AND r.status!=6 AND r.is_deleted=0)
+    </insert>
+
+    <select id="isPayableSupplement" resultType="boolean" useCache="false" flushCache="true">
+        SELECT COUNT(*)=1 FROM fin_settlement s
+        JOIN fin_settlement_revision r ON r.tenant_id=s.tenant_id AND r.settlement_id=s.id
+          AND r.revision_no=s.current_revision_no AND r.is_deleted=0
+        WHERE s.tenant_id=#{tenant} AND s.order_id=#{orderId} AND r.id=#{revision}
+          AND s.status=2 AND s.is_deleted=0 AND r.difference_cent&gt;0
+    </select>
+
+    <insert id="requestLateRefund" useGeneratedKeys="true" keyProperty="key.id">
+        INSERT INTO fin_refund(tenant_id,refund_no,payment_id,order_id,store_id,provider_account_id,
+                               refund_cent,currency_code,reason,status)
+        SELECT p.tenant_id,UUID(),p.id,p.order_id,p.store_id,p.provider_account_id,
+               p.amount_cent,p.currency_code,'库存已释放，迟到支付待原路退款复核',1
+        FROM fin_payment p JOIN rent_rental_order o ON o.tenant_id=p.tenant_id AND o.id=p.order_id
+          AND o.store_id=p.store_id AND o.status IN (1,8) AND o.is_deleted=0
+        WHERE p.tenant_id=#{tenant} AND p.id=#{payment} AND p.status=3 AND p.is_deleted=0
+          AND NOT EXISTS (SELECT 1 FROM rent_stock_calendar c WHERE c.tenant_id=p.tenant_id
+                          AND c.order_id=p.order_id AND c.is_deleted=0)
+          AND NOT EXISTS (SELECT 1 FROM fin_refund r WHERE r.tenant_id=p.tenant_id
+                          AND r.payment_id=p.id AND r.status!=6 AND r.is_deleted=0)
+    </insert>
+
+    <insert id="allocateLateRefund">
+        INSERT INTO fin_refund_item(tenant_id,refund_id,payment_item_id,refund_cent)
+        SELECT tenant_id,#{refund},id,amount_cent FROM fin_payment_item
+        WHERE tenant_id=#{tenant} AND payment_id=#{payment} AND amount_cent>0 AND is_deleted=0
+    </insert>
+
+    <update id="reserveLateDeposits">
+        UPDATE fin_deposit d JOIN fin_payment_item i ON i.tenant_id=d.tenant_id AND i.deposit_id=d.id
+        JOIN fin_payment p ON p.tenant_id=i.tenant_id AND p.id=i.payment_id AND p.order_id=d.order_id
+        SET d.status=3
+        WHERE d.tenant_id=#{tenant} AND i.payment_id=#{payment} AND i.account_type IN (3,4)
+          AND i.is_deleted=0 AND d.deposit_mode=1 AND d.status IN (1,6)
+          AND d.amount_cent=i.amount_cent AND d.is_deleted=0
+    </update>
+
+    <insert id="insertLateActions">
+        INSERT INTO fin_deposit_action(tenant_id,action_no,deposit_id,action_type,refund_id,amount_cent,status)
+        SELECT tenant_id,UUID(),deposit_id,5,#{refund},amount_cent,1 FROM fin_payment_item
+        WHERE tenant_id=#{tenant} AND payment_id=#{payment} AND account_type IN (3,4) AND is_deleted=0
+    </insert>
+
+    <select id="matchesPayment" resultType="boolean" useCache="false" flushCache="true">
+        SELECT COUNT(*)=1 FROM fin_payment p
+        JOIN rent_rental_order o ON o.tenant_id=p.tenant_id AND o.id=p.order_id AND o.store_id=p.store_id AND o.is_deleted=0
+          AND o.currency_code=p.currency_code
+          AND (p.settlement_revision_id IS NULL OR EXISTS (
+              SELECT 1 FROM fin_settlement_revision v JOIN fin_settlement s
+                ON s.tenant_id=v.tenant_id AND s.id=v.settlement_id AND s.is_deleted=0
+              WHERE v.tenant_id=p.tenant_id AND v.id=p.settlement_revision_id AND v.is_deleted=0
+                AND v.currency_code=p.currency_code AND s.order_id=o.id AND s.store_id=o.store_id))
+        JOIN pay_order po ON po.tenant_id=p.tenant_id AND po.id=p.pay_order_id AND po.deleted=0
+            AND CAST(po.merchant_order_id AS BINARY)=p.payment_no AND po.price=p.amount_cent
+        JOIN pay_app a ON a.tenant_id=p.tenant_id AND a.id=po.app_id AND a.app_key='haiyu-rental' AND a.deleted=0
+        JOIN sys_provider_account s ON s.tenant_id=p.tenant_id AND s.id=p.provider_account_id
+            AND s.service_type='PAY' AND s.provider_code='WECHAT' AND s.account_code=a.app_key
+            AND CHAR_LENGTH(TRIM(s.external_account_ref))>0 AND s.is_deleted=0
+        WHERE p.tenant_id=#{tenant} AND p.id=#{payment} AND p.currency_code='CNY' AND p.is_deleted=0
+        <choose>
+            <when test="closed">AND po.status=30</when>
+            <otherwise>
+                AND po.channel_code='wx_lite' AND po.channel_id IS NOT NULL AND po.status IN (10,20)
+                AND CAST(po.channel_order_no AS BINARY)=#{trade}
+            </otherwise>
+        </choose>
+    </select>
+
+    <!-- 经营单及费用版本归 rental，资金分项归 finance。调用方先锁订单。单内行号唯一。 -->
+    <select id="validAllocation" resultType="boolean" useCache="false" flushCache="true">
+        SELECT COUNT(*)=1 FROM fin_payment p
+        JOIN rent_rental_order o ON o.tenant_id=p.tenant_id AND o.id=p.order_id
+            AND o.store_id=p.store_id AND o.is_deleted=0 AND o.currency_code='CNY'
+        WHERE p.tenant_id=#{tenant} AND p.pay_order_id=#{payId} AND p.is_deleted=0 AND p.currency_code='CNY'
+          AND NOT (p.change_id IS NOT NULL AND p.settlement_revision_id IS NOT NULL)
+          AND (p.change_id IS NOT NULL OR p.settlement_revision_id IS NOT NULL
+              OR p.amount_cent=o.payable_cent+o.deposit_cent)
+          AND EXISTS (
+            SELECT 1 FROM fin_payment_item i
+            LEFT JOIN fin_deposit d ON d.tenant_id=i.tenant_id AND d.id=i.deposit_id
+                AND d.order_id=p.order_id AND d.store_id=p.store_id AND d.deposit_mode=1 AND d.is_deleted=0
+            WHERE i.tenant_id=p.tenant_id AND i.payment_id=p.id AND i.is_deleted=0
+            GROUP BY i.payment_id
+            HAVING SUM(i.amount_cent)=p.amount_cent
+               AND MIN(IF(i.amount_cent>0 AND (
+                  (i.line_no=1 AND i.account_type=1 AND i.deposit_id IS NULL)
+                  OR (i.line_no=4 AND i.account_type=2 AND i.deposit_id IS NULL)
+                  OR (i.account_type IN (3,4) AND d.id IS NOT NULL AND i.line_no=d.deposit_type+1
+                      AND i.account_type=d.deposit_type+2 AND i.amount_cent=d.amount_cent)),1,0))=1
+               AND SUM(IF(i.account_type IN (3,4),i.amount_cent,0))=
+                   IF(p.change_id IS NULL AND p.settlement_revision_id IS NULL,o.deposit_cent,0)
+               AND SUM(IF(i.account_type=2,i.amount_cent,0))=
+                   IF(p.change_id IS NULL AND p.settlement_revision_id IS NULL,
+                       (SELECT COALESCE(SUM(f.amount_cent),0) FROM rent_order_item f
+                        WHERE f.tenant_id=o.tenant_id AND f.order_id=o.id AND f.revision_no=o.current_revision_no
+                          AND f.fee_type=4 AND f.direction=1 AND f.is_deleted=0),0))
+    </select>
+
+</mapper>

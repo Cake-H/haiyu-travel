@@ -1,0 +1,19 @@
+<view class="screen">
+  <view class="panel">
+    <view class="eyebrow">交接凭证</view><view class="caption">{{number}}</view>
+    <input class="field" type="digit" placeholder="仪表里程（公里）" data-key="mileage" bindinput="edit" disabled="{{busy}}"/>
+    <input class="field" type="number" placeholder="油量或电量（%）" data-key="energy" bindinput="edit" disabled="{{busy}}"/>
+    <textarea class="field" style="height:160rpx" maxlength="300" placeholder="随车物品清单及车况" data-key="checklist" bindinput="edit" disabled="{{busy}}"/>
+  </view>
+  <view class="panel"><view class="title">现场拍摄</view>
+    <view class="note">请与客户核对并拍摄签字确认单。照片上传失败时请留在本页，恢复网络后重新扫码。</view>
+    <view class="grid">
+      <view wx:for="{{labels}}" wx:key="*this" class="cell" bindtap="photo" data-index="{{index}}">
+        <image wx:if="{{images[index]}}" src="{{images[index]}}" mode="aspectFill"/>
+        <text wx:else>＋</text><view>{{item}}</view>
+      </view>
+    </view>
+  </view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <button class="primary" loading="{{busy}}" disabled="{{busy}}" bindtap="scan">扫描客户交接码并提交</button>
+</view>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.customer.CustomerRequestMapper">
+    <select id="requests" resultType="cn.iocoder.yudao.module.haiyu.api.customer.CustomerRequestApi$Summary">
+        SELECT r.request_no,r.service_type,r.status,r.result_cipher,r.entity_id,
+        EXISTS(SELECT 1 FROM fin_deposit d WHERE d.tenant_id=r.tenant_id AND d.order_id=r.entity_id
+        AND d.deposit_mode=2 AND d.status=2 AND d.is_deleted=0) FROM sys_mini_request r
+        JOIN cust_customer c ON r.tenant_id=c.tenant_id AND r.customer_id=c.id
+        WHERE r.tenant_id=#{tenant} AND c.member_user_id=#{member} AND c.is_deleted=0 AND c.status=1 AND r.is_deleted=0
+        ORDER BY r.id DESC LIMIT 30
+    </select>
+    <select id="headings" resultType="cn.iocoder.yudao.module.haiyu.api.customer.CustomerRequestApi$Heading">
+        SELECT t.id,t.title_name_cipher,t.customer_id FROM fin_invoice_title t JOIN cust_customer c
+        ON t.tenant_id=c.tenant_id AND t.customer_id=c.id WHERE t.tenant_id=#{tenant} AND c.member_user_id=#{member}
+        AND t.is_deleted=0 AND c.is_deleted=0 AND c.status=1 ORDER BY t.id DESC LIMIT 50
+    </select>
+    <select id="expiry" resultType="string">
+        SELECT MAX(l.expire_date) FROM cust_driver_license l JOIN cust_customer c
+        ON l.tenant_id=c.tenant_id AND l.customer_id=c.id WHERE l.tenant_id=#{tenant} AND c.member_user_id=#{member}
+        AND l.is_deleted=0 AND c.is_deleted=0 AND c.status=1 AND l.verify_status=2
+    </select>
+    <select id="owns" resultType="int">
+        SELECT COUNT(*) FROM cust_customer WHERE tenant_id=#{tenant} AND id=#{customer} AND member_user_id=#{member}
+        AND status=1 AND is_deleted=0
+    </select>
+</mapper>

@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.RentalRefundMapper">
+    <!-- Pay 仅作证据读取。原收款的账号、门店、订单、应用、币种、金额和商户号必须同时吻合。 -->
+    <select id="lockPayment" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.RentalRefundMapper$Payment">
+        SELECT p.payment_no, po.id, po.app_id, po.channel_id, p.amount_cent, p.provider_trade_no
+        FROM fin_payment p
+        JOIN pay_order po ON po.tenant_id=p.tenant_id AND po.id=p.pay_order_id AND po.deleted=0
+            AND CAST(po.channel_order_no AS BINARY)=p.provider_trade_no
+            AND po.price=p.amount_cent AND CAST(po.merchant_order_id AS BINARY)=p.payment_no
+        JOIN pay_app a ON a.tenant_id=po.tenant_id AND a.id=po.app_id AND a.deleted=0
+        WHERE p.tenant_id=#{r.tenantId} AND p.id=#{r.paymentId} AND p.store_id=#{r.storeId}
+          AND p.order_id=#{r.orderId} AND p.provider_account_id=#{r.providerAccountId}
+          AND p.currency_code=#{r.currencyCode} AND EXISTS (
+              SELECT 1 FROM rent_rental_order o WHERE o.tenant_id=p.tenant_id AND o.id=p.order_id
+              AND o.store_id=p.store_id AND o.currency_code=p.currency_code AND o.is_deleted=0)
+          AND p.status=3 AND p.payment_method=1 AND p.currency_code='CNY' AND p.is_deleted=0
+          AND p.amount_cent=(SELECT SUM(i.amount_cent) FROM fin_payment_item i
+             WHERE i.tenant_id=p.tenant_id AND i.payment_id=p.id AND i.is_deleted=0)
+          AND EXISTS (SELECT 1 FROM sys_provider_account s
+              WHERE s.tenant_id=p.tenant_id AND s.id=p.provider_account_id AND s.account_code=a.app_key
+                AND s.service_type='PAY' AND s.provider_code='WECHAT' AND CHAR_LENGTH(TRIM(s.external_account_ref))>0
+                AND s.is_deleted=0)
+          AND a.app_key='haiyu-rental' AND po.channel_code='wx_lite' AND po.status IN (10,20)
+          AND EXISTS (SELECT 1 FROM rent_rental_order o JOIN rent_mini_reservation m
+              ON m.tenant_id=o.tenant_id AND m.quote_id=o.quote_id AND m.customer_id=o.customer_id
+              WHERE o.tenant_id=p.tenant_id AND o.id=p.order_id AND o.store_id=p.store_id AND o.is_deleted=0)
+        FOR UPDATE
+    </select>
+    <select id="lockAllocations" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.RentalRefundMapper$Allocation">
+        SELECT i.payment_item_id, p.payment_id, p.amount_cent, i.refund_cent,
+            (SELECT SUM(d.refund_cent) FROM fin_refund_item d
+             JOIN fin_refund f ON f.tenant_id=d.tenant_id AND f.id=d.refund_id
+             WHERE d.tenant_id=i.tenant_id AND d.payment_item_id=i.payment_item_id
+               AND f.status!=6 AND d.is_deleted=0 AND f.is_deleted=0 FOR UPDATE) AS reserved, p.deposit_id
+        FROM fin_refund_item i
+        LEFT JOIN fin_payment_item p ON p.tenant_id=i.tenant_id AND p.id=i.payment_item_id AND p.is_deleted=0
+        WHERE i.tenant_id=#{r.tenantId} AND i.refund_id=#{r.id} AND i.is_deleted=0
+        ORDER BY i.payment_item_id FOR UPDATE
+    </select>
+    <select id="hasApprovals" resultType="boolean">
+        SELECT COUNT(*)=2 AND COUNT(DISTINCT a.reviewer_staff_id)=2 AND COUNT(DISTINCT a.stage_no)=2
+        FROM fin_approval_log a
+        WHERE a.tenant_id=#{r.tenantId} AND a.object_type=1 AND a.object_id=#{r.id}
+          AND a.decision=1 AND a.is_deleted=0 AND a.stage_no IN (1,2)
+          AND (#{r.applicantStaffId} IS NULL OR #{r.applicantStaffId}!=a.reviewer_staff_id)
+          AND a.valid_until>UTC_TIMESTAMP(3)
+          AND a.decision_no=(SELECT MAX(b.decision_no) FROM fin_approval_log b
+            WHERE b.tenant_id=a.tenant_id AND b.object_type=1 AND b.object_id=a.object_id AND b.is_deleted=0)
+    </select>
+    <select id="selectEvidence" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.RentalRefundMapper$Evidence">
+        SELECT id, order_id, merchant_order_id, refund_price, pay_price, channel_id, channel_code, status, channel_order_no, channel_refund_no
+        FROM pay_refund WHERE tenant_id=#{r.tenantId} AND app_id=#{appId}
+          AND merchant_refund_id=#{r.refundNo} AND deleted=0
+        LIMIT 2
+    </select>
+    <insert id="audit">
+        INSERT INTO sys_review_record(tenant_id,store_id,staff_id,action_code,entity_id,reason)
+        VALUES(#{r.tenantId},#{r.storeId},#{staff},'SUBMIT_REFUND',#{r.id},#{reason})
+    </insert>
+    <insert id="postLedger">
+        INSERT INTO fin_fund_ledger(tenant_id,ledger_no,store_id,order_id,provider_account_id,source_type,
+            source_id,source_line_no,account_type,direction,amount_cent,currency_code,booked_at)
+        SELECT i.tenant_id,UUID(),#{r.storeId},#{r.orderId},#{r.providerAccountId},2,#{r.id},
+               p.line_no,p.account_type,2,i.refund_cent,#{r.currencyCode},#{at}
+        FROM fin_refund_item i JOIN fin_payment_item p ON p.tenant_id=i.tenant_id AND p.id=i.payment_item_id
+        WHERE i.tenant_id=#{r.tenantId} AND i.refund_id=#{r.id} AND p.payment_id=#{r.paymentId}
+          AND i.is_deleted=0 AND p.is_deleted=0
+    </insert>
+    <update id="releaseDeposits">
+        UPDATE fin_deposit_action a JOIN fin_deposit d ON a.tenant_id=d.tenant_id AND d.id=a.deposit_id
+        SET a.status=3,a.operated_at=#{at},d.status=4,d.released_at=#{at}
+        WHERE a.tenant_id=#{r.tenantId} AND a.refund_id=#{r.id} AND a.action_type=5
+          AND d.order_id=#{r.orderId} AND d.status=3 AND a.amount_cent&lt;=d.amount_cent
+          AND a.status IN (1,2) AND EXISTS (SELECT 1 FROM fin_refund_item i
+            JOIN fin_payment_item p ON p.tenant_id=i.tenant_id AND p.id=i.payment_item_id
+            WHERE i.tenant_id=a.tenant_id AND i.refund_id=a.refund_id AND i.refund_cent=a.amount_cent
+              AND p.payment_id=#{r.paymentId} AND p.deposit_id=d.id AND i.is_deleted=0 AND p.is_deleted=0)
+          AND a.is_deleted=0 AND d.is_deleted=0
+    </update>
+    <select id="lockDifference" resultType="long">
+        SELECT difference_cent FROM fin_settlement_revision
+        WHERE tenant_id=#{r.tenantId} AND id=#{r.settlementRevisionId} AND is_deleted=0 FOR UPDATE
+    </select>
+    <select id="sumRefunded" resultType="long">
+        SELECT SUM(refund_cent) FROM fin_refund
+        WHERE tenant_id=#{r.tenantId} AND order_id=#{r.orderId}
+          AND settlement_revision_id=#{r.settlementRevisionId} AND status=4 AND is_deleted=0
+    </select>
+
+    <select id="lockApprovable" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT r.id FROM fin_refund r
+        JOIN rent_rental_order o ON o.tenant_id=r.tenant_id AND o.id=r.order_id AND o.store_id=r.store_id AND o.is_deleted=0
+        JOIN fin_payment p ON p.tenant_id=r.tenant_id AND p.id=r.payment_id AND p.order_id=r.order_id
+          AND p.store_id=r.store_id AND p.provider_account_id=r.provider_account_id AND p.currency_code=r.currency_code
+          AND o.currency_code=r.currency_code AND r.currency_code='CNY'
+          AND p.status=3 AND p.is_deleted=0
+        WHERE r.tenant_id=#{tenant} AND r.store_id=#{store} AND r.id=#{refund} AND r.status IN (1,2,5)
+        AND r.is_deleted=0 AND (r.applicant_staff_id IS NULL OR r.applicant_staff_id&lt;&gt;#{staff})
+        AND (r.change_id IS NULL OR EXISTS(SELECT 1 FROM rent_order_change c WHERE c.tenant_id=r.tenant_id
+          AND c.id=r.change_id AND c.order_id=r.order_id AND c.status=2 AND c.is_deleted=0
+          AND NOT EXISTS(SELECT 1 FROM sys_channel_receipt cr WHERE cr.tenant_id=c.tenant_id
+            AND cr.job_key=CONCAT('change:',c.id) AND cr.state&lt;&gt;'SUCCESS')))
+        FOR UPDATE
+    </select>
+
+    <select id="approvalMinutes" resultType="java.lang.Integer">
+        SELECT config_value FROM sys_config WHERE tenant_id=#{tenant} AND store_id IN (0,#{store})
+          AND config_key='finance.approval_minutes' AND is_deleted=0
+        ORDER BY store_id DESC LIMIT 1
+    </select>
+
+    <select id="lockApprovers" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.RentalRefundMapper$Vote"
+            useCache="false" flushCache="true">
+        SELECT decision_no,stage_no,reviewer_staff_id,IF(valid_until IS NULL OR valid_until&lt;=UTC_TIMESTAMP(3),1,0),decision
+        FROM fin_approval_log WHERE tenant_id=#{tenant} AND object_type=#{type} AND object_id=#{refund}
+          AND decision_no=(SELECT MAX(l.decision_no) FROM fin_approval_log l
+              WHERE l.tenant_id=#{tenant} AND l.object_type=#{type} AND l.object_id=#{refund} AND l.is_deleted=0)
+          AND is_deleted=0 ORDER BY stage_no FOR UPDATE
+    </select>
+
+    <insert id="insertApproval">
+        INSERT INTO fin_approval_log(tenant_id,object_type,object_id,stage_no,decision_no,
+            applicant_staff_id,reviewer_staff_id,decision,reason,valid_until)
+        SELECT tenant_id,1,id,#{stage},#{round},applicant_staff_id,#{staff},1,#{reason},
+               TIMESTAMPADD(MINUTE,#{minutes},UTC_TIMESTAMP(3)) FROM fin_refund WHERE tenant_id=#{tenant} AND id=#{refund}
+    </insert>
+
+    <update id="approve">
+        UPDATE fin_refund SET status=IF(status=5,5,2) WHERE tenant_id=#{tenant} AND id=#{refund} AND status IN (1,2,5) AND is_deleted=0
+    </update>
+
+    <insert id="insertReviewAudit">
+        INSERT INTO sys_review_record(tenant_id,store_id,staff_id,action_code,entity_id,reason)
+        VALUES(#{tenant},#{store},#{staff},#{action},#{id},#{reason})
+    </insert>
+
+    <update id="updateIntent">
+        UPDATE fin_refund SET status=#{r.status},pay_refund_id=#{r.payRefundId},
+            provider_ref=#{r.providerRef},refunded_at=#{r.refundedAt},next_retry_at=#{r.nextRetryAt}
+        WHERE tenant_id=#{r.tenantId} AND id=#{r.id} AND status=#{expected} AND is_deleted=0
+          AND store_id=#{r.storeId} AND payment_id=#{r.paymentId} AND order_id=#{r.orderId}
+          AND refund_cent=#{r.refundCent} AND refund_no=#{r.refundNo}
+          AND provider_account_id=#{r.providerAccountId} AND currency_code=#{r.currencyCode}
+          AND (pay_refund_id IS NULL OR pay_refund_id=#{r.payRefundId})
+    </update>
+</mapper>

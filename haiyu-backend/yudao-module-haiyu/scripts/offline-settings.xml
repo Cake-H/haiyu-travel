@@ -1,0 +1,17 @@
+<settings>
+    <!-- 仅用于 -o 离线验收，沿用父工程仓库 ID，便于独立 BOM 识别本机缓存。 -->
+    <profiles>
+        <profile>
+            <id>offline-reactor</id>
+            <repositories>
+                <repository>
+                    <id>huaweicloud</id>
+                    <url>https://mirrors.huaweicloud.com/repository/maven/</url>
+                </repository>
+            </repositories>
+        </profile>
+    </profiles>
+    <activeProfiles>
+        <activeProfile>offline-reactor</activeProfile>
+    </activeProfiles>
+</settings>

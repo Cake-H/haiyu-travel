@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.PaymentRecoveryMapper">
+    <sql id="due">
+        (d.id IS NULL OR (d.is_done=0 AND d.attempts&lt;8 AND d.retry_at&lt;=UTC_TIMESTAMP(3)))
+    </sql>
+    <select id="selectPayments" resultType="cn.iocoder.yudao.module.haiyu.api.finance.dto.RecoveryTaskDTO">
+        SELECT p.tenant_id, CONCAT('pay-close:',p.id), p.payment_no, p.pay_order_id, FALSE, p.provider_account_id
+        FROM fin_payment p JOIN rent_rental_order o ON o.tenant_id=p.tenant_id AND o.id=p.order_id
+        JOIN pay_order po ON po.tenant_id=p.tenant_id AND po.id=p.pay_order_id AND po.deleted=0
+          AND CAST(po.merchant_order_id AS BINARY)=p.payment_no AND po.price=p.amount_cent
+        JOIN pay_app app ON app.tenant_id=po.tenant_id AND app.id=po.app_id AND app.deleted=0 AND app.app_key='haiyu-rental'
+        LEFT JOIN sys_provider_dispatch d ON d.tenant_id=p.tenant_id AND d.job_key=CONCAT('pay-close:',p.id)
+        WHERE p.tenant_id=#{tenant} AND (o.origin_type=1 OR EXISTS (
+            SELECT 1 FROM rent_mini_selection x WHERE x.tenant_id=o.tenant_id AND x.quote_id=o.quote_id
+              AND x.staff_id IS NOT NULL AND x.is_deleted=0))
+          AND (o.status IN (1,6) OR p.change_id IS NOT NULL) AND o.is_deleted=0
+          AND p.expire_at&lt;=UTC_TIMESTAMP(3) AND p.status IN (1,2) AND p.payment_method=1
+          AND p.is_deleted=0 AND p.pay_order_id IS NOT NULL AND <include refid="due"/>
+        ORDER BY COALESCE(d.retry_at,p.expire_at), p.id LIMIT 100
+    </select>
+    <!-- 只回收有原生 Pay 终态证据的存量意图。严禁从此处发起新的退款。 -->
+    <select id="selectRefunds" resultType="cn.iocoder.yudao.module.haiyu.api.finance.dto.RecoveryTaskDTO">
+        SELECT r.tenant_id, CONCAT('pay-refund:',r.id), r.refund_no, pr.id, TRUE, r.provider_account_id
+        FROM fin_refund r
+        JOIN fin_payment p ON p.tenant_id=r.tenant_id AND p.id=r.payment_id AND p.is_deleted=0
+        JOIN pay_refund pr ON pr.tenant_id=r.tenant_id AND pr.order_id=p.pay_order_id
+            AND pr.merchant_refund_id=r.refund_no AND pr.refund_price=r.refund_cent AND pr.deleted=0
+        JOIN pay_app a ON a.tenant_id=pr.tenant_id AND a.id=pr.app_id AND a.app_key='haiyu-rental' AND a.deleted=0
+        LEFT JOIN sys_provider_dispatch d ON d.tenant_id=r.tenant_id AND d.job_key=CONCAT('pay-refund:',r.id)
+        WHERE r.tenant_id=#{tenant} AND r.is_deleted=0 AND r.status=3 AND pr.status IN (10,20)
+          AND (r.pay_refund_id IS NULL OR r.pay_refund_id=pr.id) AND <include refid="due"/>
+        ORDER BY COALESCE(d.retry_at,r.gmt_modified), r.id LIMIT 100
+    </select>
+
+    <select id="oldestUnbound" resultType="long">
+        SELECT id FROM fin_refund WHERE tenant_id=#{tenant} AND status=3 AND is_deleted=0
+          AND pay_refund_id IS NULL AND gmt_modified &lt; TIMESTAMPADD(MINUTE,-#{minutes},UTC_TIMESTAMP(3))
+        ORDER BY gmt_modified,id LIMIT 1
+    </select>
+
+</mapper>

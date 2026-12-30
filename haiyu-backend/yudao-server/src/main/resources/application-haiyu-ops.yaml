@@ -1,0 +1,40 @@
+# 需要内网运维探针时，将 haiyu-ops 放在环境 profile 列表最后。
+server:
+  shutdown: graceful
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 25s
+  boot:
+    admin:
+      client:
+        enabled: false
+
+management:
+  server:
+    port: ${HAIYU_MANAGEMENT_PORT:19090}
+    address: 127.0.0.1
+  endpoints:
+    access:
+      default: none
+    web:
+      base-path: /actuator
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      access: read-only
+      show-details: never
+      show-components: never
+      probes:
+        enabled: true
+    prometheus:
+      access: read-only
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+knife4j:
+  enable: false

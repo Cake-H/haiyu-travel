@@ -1,0 +1,70 @@
+﻿
+gf.log
+Rental sample count=100 totalMs=11782
+Rental sample search p95Ms=32.602 p99Ms=68.104
+Rental sample estimate p95Ms=38.023 p99Ms=68.974
+Rental sample create p95Ms=54.920 p99Ms=132.559
+Rental sample detail p95Ms=24.206 p99Ms=29.137
+[INFO] BUILD SUCCESS
+[INFO] Total time:  03:22 min (Wall Clock)
+Verified compiled persistence boundaries: 0 remaining production classes, zero tests
+Haiyu and native verified 74 suites, 1124 tests, no skips
+
+gr3.log
+RESTORED 41299 full bytes 8288 binlog bytes 21.328 seconds
+
+gmq4.log
+NO_ACK 941179a6db3b47c0b3c4ac8a9e99e6a3
+ROUTE_READY
+ACK 941179a6db3b47c0b3c4ac8a9e99e6a3
+
+gplans4.log
+audit rows 105
+validAllocation 1
+1	PRIMARY	NULL	NULL	NULL	NULL	NULL	NULL	NULL	NULL	NULL	Impossible WHERE noticed after reading const tables
+2	DEPENDENT SUBQUERY	i	NULL	ref	uk_tenant_payment_line,idx_tenant_deposit_id	uk_tenant_payment_line	16	const,const	1	10.00	Using where
+2	DEPENDENT SUBQUERY	d	NULL	eq_ref	PRIMARY,uk_tenant_deposit_no,uk_tenant_order_type,idx_tenant_store_status_create	PRIMARY	8	haiyu_dev.i.deposit_id	1	100.00	Using where
+3	DEPENDENT SUBQUERY	f	NULL	ref	uk_tenant_order_revision_line	uk_tenant_order_revision_line	20	const,const,const	1	100.00	Using where
+lockOccupied 0
+1	SIMPLE	rent_stock_calendar	NULL	ref	uk_tenant_vehicle_stock_date,idx_tenant_store_model_stock_date,idx_tenant_store_stock_date,idx_tenant_order_stock_date,idx_tenant_block_stock_date	idx_tenant_store_model_stock_date	8	const	1	100.00	Using where; Using index; Using filesort
+selectExpired 100
+1	SIMPLE	o	NULL	ref	uk_tenant_order_no,uk_tenant_quote_id,uk_tenant_app_channel_order,idx_tenant_store_status_create,idx_tenant_customer_status_create,idx_tenant_customer_create,idx_tenant_store_create,idx_tenant_store_exception_create,idx_tenant_vehicle_rent_start,idx_tenant_status_expire,idx_tenant_status_completed,idx_tenant_channel_create	idx_tenant_status_completed	10	const,const,const	102	6.00	Using where; Using temporary; Using filesort
+1	SIMPLE	r	NULL	eq_ref	uk_tenant_order,idx_tenant_retry	uk_tenant_order	16	const,haiyu_dev.o.id	1	100.00	Using where
+1	SIMPLE	p	NULL	ref	uk_tenant_payment_no,uk_tenant_pay_order_id,uk_tenant_provider_trade_no,idx_tenant_order_create,idx_tenant_store_paid_at,idx_tenant_account_paid	idx_tenant_order_create	17	const,haiyu_dev.o.id,const	1	100.00	Using where; Not exists; Using index
+pendingBatches 2
+1	PRIMARY	b	NULL	range	PRIMARY,uk_tenant_batch_no,uk_tenant_provider_date_type	PRIMARY	8	NULL	2	50.00	Using where
+11	DEPENDENT SUBQUERY	h	NULL	ref	uk_tenant_refund_no,uk_tenant_pay_refund_id,uk_tenant_provider_ref,idx_tenant_payment_create,idx_tenant_order_create,idx_tenant_store_status_create,idx_tenant_status_retry,idx_tenant_account_refunded,idx_tenant_unbound_refund	idx_tenant_account_refunded	18	haiyu_dev.b.tenant_id,haiyu_dev.b.provider_account_id,const,const	9618	11.11	Using where; Using index
+14	DEPENDENT SUBQUERY	f	NULL	ref	uk_tenant_refund_payment_item,idx_tenant_payment_item	uk_tenant_refund_payment_item	16	haiyu_dev.h.tenant_id,haiyu_dev.h.id	1	100.00	Using where
+14	DEPENDENT SUBQUERY	i	NULL	eq_ref	PRIMARY,uk_tenant_payment_line,idx_tenant_deposit_id	PRIMARY	8	haiyu_dev.f.payment_item_id	1	5.00	Using where
+14	DEPENDENT SUBQUERY	t	NULL	eq_ref	uk_batch_evidence,uk_batch_ledger,idx_batch_trade,idx_entry_staff,idx_entry_evidence	uk_batch_evidence	86	haiyu_dev.b.tenant_id,haiyu_dev.b.id,func	1	100.00	Using where; Not exists
+14	DEPENDENT SUBQUERY	g	NULL	eq_ref	uk_tenant_ledger_no,uk_tenant_source_line,uk_tenant_reversal_ledger,idx_tenant_store_booked_at,idx_tenant_provider_booked_at,idx_tenant_order_booked_at	uk_tenant_source_line	19	haiyu_dev.h.tenant_id,const,haiyu_dev.h.id,haiyu_dev.i.line_no	1	100.00	Using where; Not exists
+13	DEPENDENT SUBQUERY	t	NULL	eq_ref	uk_batch_evidence,uk_batch_ledger,idx_batch_trade,idx_entry_staff,idx_entry_evidence	uk_batch_evidence	86	haiyu_dev.b.tenant_id,haiyu_dev.b.id,func	1	100.00	Using index condition; Using where
+12	DEPENDENT SUBQUERY	f	NULL	ref	uk_tenant_refund_payment_item,idx_tenant_payment_item	uk_tenant_refund_payment_item	16	haiyu_dev.h.tenant_id,haiyu_dev.h.id	1	100.00	Using where
+12	DEPENDENT SUBQUERY	i	NULL	eq_ref	PRIMARY,uk_tenant_payment_line,idx_tenant_deposit_id	PRIMARY	8	haiyu_dev.f.payment_item_id	1	5.00	Using where
+5	DEPENDENT SUBQUERY	h	NULL	ref	uk_tenant_payment_no,uk_tenant_pay_order_id,uk_tenant_provider_trade_no,idx_tenant_order_create,idx_tenant_store_paid_at,idx_tenant_account_paid	idx_tenant_account_paid	18	haiyu_dev.b.tenant_id,haiyu_dev.b.provider_account_id,const,const	4938	11.11	Using where; Using index
+8	DEPENDENT SUBQUERY	i	NULL	ref	uk_tenant_payment_line,idx_tenant_deposit_id	uk_tenant_payment_line	16	haiyu_dev.h.tenant_id,haiyu_dev.h.id	1	10.00	Using where
+8	DEPENDENT SUBQUERY	t	NULL	eq_ref	uk_batch_evidence,uk_batch_ledger,idx_batch_trade,idx_entry_staff,idx_entry_evidence	uk_batch_evidence	86	haiyu_dev.b.tenant_id,haiyu_dev.b.id,func	1	100.00	Using where; Not exists
+8	DEPENDENT SUBQUERY	g	NULL	eq_ref	uk_tenant_ledger_no,uk_tenant_source_line,uk_tenant_reversal_ledger,idx_tenant_store_booked_at,idx_tenant_provider_booked_at,idx_tenant_order_booked_at	uk_tenant_source_line	19	haiyu_dev.h.tenant_id,const,haiyu_dev.h.id,haiyu_dev.i.line_no	1	100.00	Using where; Not exists
+7	DEPENDENT SUBQUERY	t	NULL	eq_ref	uk_batch_evidence,uk_batch_ledger,idx_batch_trade,idx_entry_staff,idx_entry_evidence	uk_batch_evidence	86	haiyu_dev.b.tenant_id,haiyu_dev.b.id,func	1	100.00	Using index condition; Using where
+6	DEPENDENT SUBQUERY	i	NULL	ref	uk_tenant_payment_line,idx_tenant_deposit_id	uk_tenant_payment_line	16	haiyu_dev.h.tenant_id,haiyu_dev.h.id	1	10.00	Using where
+2	DEPENDENT SUBQUERY	l	NULL	ref	uk_tenant_ledger_no,uk_tenant_source_line,uk_tenant_reversal_ledger,idx_tenant_store_booked_at,idx_tenant_provider_booked_at,idx_tenant_order_booked_at	idx_tenant_provider_booked_at	17	haiyu_dev.b.tenant_id,haiyu_dev.b.provider_account_id	4938	0.22	Using index condition; Using where
+2	DEPENDENT SUBQUERY	<subquery3>	NULL	eq_ref	<auto_distinct_key>	<auto_distinct_key>	27	haiyu_dev.b.tenant_id,haiyu_dev.b.id,haiyu_dev.l.id	1	100.00	Using where; Not exists
+2	DEPENDENT SUBQUERY	f	NULL	ALL	uk_batch_evidence,uk_batch_ledger,idx_batch_trade,idx_entry_staff,idx_entry_evidence	NULL	NULL	NULL	1	100.00	Using where; Not exists; Using join buffer (hash join)
+3	MATERIALIZED	e	NULL	ref	uk_tenant_batch_row,idx_tenant_ledger_id,idx_tenant_batch_match_status	uk_tenant_batch_row	16	haiyu_dev.b.tenant_id,haiyu_dev.b.id	1	100.00	Using where
+openEntries 0
+1	PRIMARY	e	NULL	ref	PRIMARY,uk_tenant_batch_row,idx_tenant_ledger_id,idx_tenant_batch_match_status	uk_tenant_batch_row	16	const,const	1	100.00	Using where; Using temporary
+1	PRIMARY	d	NULL	ref	uk_tenant_entry_kind,idx_tenant_batch_status,idx_tenant_store_status_deadline	uk_tenant_entry_kind	16	const,haiyu_dev.e.id	1	100.00	Using where; Distinct
+1	PRIMARY	l	NULL	eq_ref	PRIMARY,uk_tenant_ledger_no,uk_tenant_source_line,uk_tenant_reversal_ledger,idx_tenant_store_booked_at,idx_tenant_provider_booked_at,idx_tenant_order_booked_at	PRIMARY	8	haiyu_dev.e.ledger_id	1	49.99	Using where; Distinct
+2	DEPENDENT SUBQUERY	f	NULL	ref	uk_batch_evidence,uk_batch_ledger,idx_batch_trade,idx_entry_staff,idx_entry_evidence	uk_batch_evidence	16	haiyu_dev.e.tenant_id,haiyu_dev.e.batch_id	1	100.00	Using where
+
+gboot.log
+Started YudaoServerApplication in 44.957 seconds
+Anonymous reconciliation import 401
+Anonymous reconciliation supplement 401
+Anonymous refund inspection 401
+Anonymous orders 401
+Anonymous orders/export 401
+Anonymous payments 401
+Anonymous payments/export 401
+Anonymous funds 401
+Anonymous funds/export 401

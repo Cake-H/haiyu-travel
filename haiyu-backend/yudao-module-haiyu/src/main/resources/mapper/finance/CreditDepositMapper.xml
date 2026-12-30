@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.CreditDepositMapper">
+    <insert id="apply">
+        INSERT INTO cust_credit_eval(tenant_id,customer_id,order_id,eval_no,result_status,decision_snapshot)
+        VALUES(#{tenant},#{customer},#{order},#{request},1,JSON_OBJECT('fallback','CASH'))
+    </insert>
+    <update id="reject">
+        UPDATE cust_credit_eval SET result_status=3 WHERE tenant_id=#{tenant} AND eval_no=#{request} AND result_status=1 AND is_deleted=0 AND customer_id=#{customer} AND order_id=#{order}
+    </update>
+    <update id="evaluate">
+        UPDATE cust_credit_eval SET provider_account_id=#{account},provider_ref=#{reference},credit_score=#{score},free_limit_cent=#{limit},
+        result_status=#{status},decision_snapshot=JSON_OBJECT('threshold',#{threshold},'requiresAuthorization',1),valid_until=#{until}
+        WHERE tenant_id=#{tenant} AND eval_no=#{request} AND result_status=1 AND is_deleted=0 AND customer_id=#{customer} AND order_id=#{order}
+    </update>
+    <select id="lockDeposit" resultType="java.lang.Long">
+        SELECT d.id FROM fin_deposit d JOIN cust_credit_eval e
+        ON e.tenant_id=d.tenant_id AND e.order_id=d.order_id
+        JOIN rent_rental_order o ON o.tenant_id=d.tenant_id AND o.id=d.order_id AND o.customer_id=e.customer_id
+        WHERE d.tenant_id=#{tenant} AND e.eval_no=#{request} AND e.result_status=2 AND e.provider_account_id=#{provider}
+        AND e.customer_id=#{customer} AND o.id=#{order} AND e.valid_until>=o.rent_end_at AND e.free_limit_cent>=d.amount_cent
+        AND d.deposit_type=1 AND d.amount_cent=#{amount} AND d.is_deleted=0 AND o.is_deleted=0 AND e.is_deleted=0
+        AND d.status=1 AND d.deposit_mode=1 AND o.status=1 AND o.pay_expire_at>UTC_TIMESTAMP(3)
+        AND o.deposit_cent>=d.amount_cent AND o.payable_cent+o.deposit_cent>d.amount_cent
+        AND NOT EXISTS(SELECT 1 FROM fin_payment p WHERE p.tenant_id=o.tenant_id AND p.order_id=o.id
+        AND p.status IN (1,2,3) AND p.is_deleted=0) FOR UPDATE
+    </select>
+    <select id="countConfirmed" resultType="int" useCache="false" flushCache="true">
+        SELECT COUNT(*) FROM fin_deposit_action a JOIN fin_deposit d
+        ON a.tenant_id=d.tenant_id AND a.deposit_id=d.id
+        WHERE a.tenant_id=#{tenant} AND a.provider_account_id=#{provider} AND a.provider_ref=#{reference} AND a.action_type=2
+        AND a.amount_cent=#{amount} AND d.order_id=#{order} AND a.status=3 AND a.is_deleted=0 AND d.is_deleted=0
+        FOR UPDATE
+    </select>
+    <update id="freeze">
+        UPDATE fin_deposit d JOIN cust_credit_eval e ON d.tenant_id=e.tenant_id AND d.order_id=e.order_id
+        SET d.deposit_mode=2,d.credit_eval_id=e.id,d.status=2 WHERE d.tenant_id=#{tenant} AND d.id=#{deposit} AND e.eval_no=#{request} AND d.status=1 AND d.deposit_mode=1 AND d.is_deleted=0
+    </update>
+    <insert id="recordFreeze">
+        INSERT INTO fin_deposit_action(tenant_id,action_no,deposit_id,action_type,provider_account_id,
+        provider_ref,amount_cent,operated_at,status) VALUES(#{tenant},UUID(),#{deposit},2,#{provider},#{reference},#{amount},UTC_TIMESTAMP(3),3)
+    </insert>
+    <update id="release">
+        UPDATE fin_deposit_action a JOIN fin_deposit d ON d.tenant_id=a.tenant_id AND d.id=a.deposit_id
+        SET a.status=3,a.operated_at=UTC_TIMESTAMP(3),a.provider_ref=#{reference},d.status=4,d.released_at=UTC_TIMESTAMP(3)
+        WHERE a.tenant_id=#{tenant} AND a.action_no=#{action} AND a.provider_account_id=#{provider} AND a.amount_cent=#{amount}
+        AND a.status=2 AND a.action_type=3 AND d.status=3 AND d.deposit_mode=2 AND d.amount_cent=a.amount_cent
+        AND a.is_deleted=0 AND d.is_deleted=0
+    </update>
+</mapper>

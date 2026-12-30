@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.customer.MiniStaffMapper">
+    <!-- 会员身份不适用原生管理员部门规则。仅后台岗位的全部门授权可以传入 null。 -->
+    <select id="selectBranches" resultType="cn.iocoder.yudao.module.haiyu.api.customer.dto.StaffBranchDTO">
+        SELECT id,store_name,org_id FROM org_store
+        WHERE tenant_id=#{tenant} AND status=1 AND is_deleted=0
+        <if test="departments != null">
+            <choose>
+                <when test="!departments.isEmpty()">
+                    AND org_id IN
+                    <foreach collection="departments" item="dept" open="(" separator="," close=")">#{dept}</foreach>
+                </when>
+                <otherwise>AND 1=0</otherwise>
+            </choose>
+        </if>
+        ORDER BY id
+    </select>
+    <select id="selectOnDuty" resultType="long">
+        SELECT DISTINCT a.staff_id FROM org_mini_staff a JOIN org_staff_shift s
+          ON s.tenant_id=a.tenant_id AND s.staff_id=a.staff_id
+        WHERE a.tenant_id=#{tenant} AND a.is_enabled=1 AND s.store_id=#{store} AND s.is_deleted=0
+          AND s.start_at&lt;=UTC_TIMESTAMP(3) AND s.end_at>UTC_TIMESTAMP(3)
+        ORDER BY a.staff_id
+    </select>
+    <select id="hasCustomer" resultType="boolean">
+        SELECT EXISTS(SELECT 1 FROM cust_customer c
+            WHERE c.tenant_id=#{tenant} AND c.member_user_id=#{member}
+              AND c.status=1 AND c.is_deleted=0 AND (c.home_store_id=#{store} OR EXISTS(
+                SELECT 1 FROM rent_rental_order o WHERE o.tenant_id=c.tenant_id AND o.customer_id=c.id
+                  AND o.store_id=#{store} AND o.is_deleted=0)))
+    </select>
+    <select id="isQualified" resultType="boolean">
+        SELECT EXISTS(SELECT 1 FROM cust_customer c
+            JOIN cust_identity_auth i ON i.tenant_id=c.tenant_id AND i.customer_id=c.id
+            JOIN cust_driver_license l ON l.tenant_id=c.tenant_id AND l.customer_id=c.id
+            WHERE c.tenant_id=#{tenant} AND c.member_user_id=#{member} AND c.status=1 AND c.is_deleted=0
+              AND i.verify_status=2 AND i.is_deleted=0 AND (i.valid_until IS NULL OR i.valid_until>=CURRENT_DATE)
+              AND l.verify_status=2 AND l.is_deleted=0 AND CURRENT_DATE BETWEEN l.start_date AND l.expire_date)
+    </select>
+</mapper>

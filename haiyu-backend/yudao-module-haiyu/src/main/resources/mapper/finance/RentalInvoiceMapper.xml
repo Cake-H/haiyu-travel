@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.RentalInvoiceMapper">
+    <select id="processing" resultType="int">
+        SELECT COUNT(*) FROM fin_invoice WHERE tenant_id=#{tenant} AND id=#{id} AND status=2 AND is_deleted=0 AND customer_id=#{customer}
+    </select>
+    <update id="reject">
+        UPDATE fin_invoice SET status=4 WHERE tenant_id=#{tenant} AND id=#{id} AND status=2 AND is_deleted=0 AND customer_id=#{customer}
+    </update>
+    <update id="archive">
+        UPDATE fin_invoice SET status=3,provider_account_id=#{provider},provider_ref=#{reference},file_id=#{file},invoice_code=#{code},
+        issued_at=UTC_TIMESTAMP(3) WHERE tenant_id=#{tenant} AND id=#{id} AND status=2 AND customer_id=#{customer} AND is_deleted=0
+    </update>
+    <select id="customers" resultType="java.lang.Long">
+        SELECT id FROM cust_customer WHERE tenant_id=#{tenant} AND member_user_id=#{member} AND status=1 AND is_deleted=0
+    </select>
+    <insert id="save" useGeneratedKeys="true" keyProperty="row.id" keyColumn="id">
+        INSERT INTO fin_invoice_title(tenant_id,customer_id,title_type,title_name_cipher,tax_no_cipher,title_digest)
+        VALUES(#{tenant},#{customer},#{title.type},#{title.name},#{title.tax},#{digest}) ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id),is_deleted=0
+    </insert>
+    <select id="bills" resultType="cn.iocoder.yudao.module.haiyu.api.finance.RentalInvoiceApi$Bill">
+        SELECT id,request_no,amount_cent,status FROM fin_invoice WHERE tenant_id=#{tenant} AND order_id=#{order}
+        AND customer_id=#{customer} AND is_deleted=0 ORDER BY id DESC
+    </select>
+    <select id="title" resultType="cn.iocoder.yudao.module.haiyu.api.finance.RentalInvoiceApi$Title">
+        SELECT title_type,title_name_cipher,tax_no_cipher FROM fin_invoice_title
+        WHERE tenant_id=#{tenant} AND customer_id=#{customer} AND id=#{id} AND is_deleted=0
+    </select>
+    <insert id="submit" useGeneratedKeys="true" keyProperty="row.id" keyColumn="id">
+        INSERT INTO fin_invoice(tenant_id,request_no,order_id,customer_id,store_id,title_id,original_invoice_id,
+        title_snapshot_cipher,amount_cent) SELECT s.tenant_id,#{number},s.order_id,#{customer},s.store_id,#{title},#{original},#{snapshot},r.receivable_cent
+        FROM fin_settlement s JOIN fin_settlement_revision r ON r.tenant_id=s.tenant_id AND r.settlement_id=s.id
+        AND r.revision_no=s.current_revision_no WHERE s.tenant_id=#{tenant} AND s.order_id=#{order} AND s.status=3
+        AND r.receivable_cent>0 AND s.is_deleted=0 AND r.is_deleted=0 AND r.currency_code='CNY'
+        AND EXISTS (SELECT 1 FROM rent_rental_order o WHERE o.tenant_id=s.tenant_id AND o.id=s.order_id
+          AND o.store_id=s.store_id AND o.customer_id=#{customer} AND o.current_revision_no=r.order_revision_no
+          AND o.status=7 AND o.is_deleted=0)
+        AND EXISTS (SELECT 1 FROM fin_invoice_title t WHERE t.tenant_id=s.tenant_id AND t.id=#{title}
+          AND t.customer_id=#{customer} AND t.is_deleted=0)
+    </insert>
+
+    <update id="approveInvoice">
+        UPDATE fin_invoice i JOIN sys_mini_request r ON r.tenant_id=i.tenant_id AND r.entity_id=i.id
+        AND r.service_type='INVOICE' AND r.status=1 AND r.is_deleted=0
+        SET i.status=2 WHERE i.tenant_id=#{tenant} AND i.store_id=#{store} AND i.id=#{invoice} AND i.status=1 AND i.is_deleted=0
+    </update>
+</mapper>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.integration.EventOutboxMapper">
+    <insert id="capture">
+        INSERT INTO open_event_outbox
+            (tenant_id, event_uid, event_type, aggregate_type, aggregate_id, aggregate_event_no, payload, available_at)
+        SELECT tenant_id, #{uid}, 'channel.receipt_finalized', 'CHANNEL_RECEIPT', id, 1,
+               JSON_OBJECT('service', service_type, 'action', action_code, 'state', state), UTC_TIMESTAMP(3)
+        FROM sys_channel_receipt
+        WHERE tenant_id = #{tenant} AND job_key = #{key} AND digest IS NOT NULL
+          AND state IN ('SUCCESS', 'FAILED', 'REVERSE')
+    </insert>
+    <sql id="internal">
+        tenant_id = #{tenant} AND is_deleted = 0 AND audience_app_id IS NULL
+        AND ((event_type = 'channel.receipt_finalized' AND aggregate_type = 'CHANNEL_RECEIPT')
+          OR (event_type = 'order.status_changed' AND aggregate_type = 'RENTAL_ORDER'))
+    </sql>
+    <sql id="due">
+        <include refid="internal"/>
+        AND ((status IN (1,4) AND available_at &lt;= UTC_TIMESTAMP(3))
+          OR (status = 2 AND lease_until &lt;= UTC_TIMESTAMP(3)))
+    </sql>
+    <select id="pending" resultType="long">
+        SELECT id FROM open_event_outbox WHERE <include refid="due"/>
+        ORDER BY available_at, id LIMIT 50
+    </select>
+    <update id="claim">
+        UPDATE open_event_outbox SET status = 2, lease_until = TIMESTAMPADD(SECOND, 120, UTC_TIMESTAMP(3)),
+            retry_count = retry_count + 1
+        WHERE id = #{id} AND retry_count &lt; 8 AND <include refid="due"/>
+    </update>
+    <update id="finish">
+        UPDATE open_event_outbox
+        SET status = IF(#{sent}, 3, IF(retry_count >= 8, 5, 4)),
+            available_at = IF(#{sent}, available_at,
+                TIMESTAMPADD(SECOND, LEAST(3600, 30 * POW(2, retry_count)), UTC_TIMESTAMP(3))),
+            published_at = IF(#{sent}, UTC_TIMESTAMP(3), NULL), lease_until = NULL
+        WHERE id = #{id} AND retry_count = #{attempt} AND status = 2 AND <include refid="internal"/>
+    </update>
+    <update id="exhaust">
+        UPDATE open_event_outbox SET status = 5, lease_until = NULL
+        WHERE id = #{id} AND retry_count >= 8 AND <include refid="due"/>
+    </update>
+</mapper>

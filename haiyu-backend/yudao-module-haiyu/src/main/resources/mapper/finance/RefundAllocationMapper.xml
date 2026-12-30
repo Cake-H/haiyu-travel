@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.RefundAllocationMapper">
+    <select id="lockSources" useCache="false" flushCache="true" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.RefundAllocationMapper$Source">
+        SELECT p.id AS payment_id,i.id AS item_id,p.provider_account_id,i.account_type,i.deposit_id,i.amount_cent,
+            (SELECT COALESCE(SUM(a.refund_cent),0) FROM fin_refund_item a
+             JOIN fin_refund r ON a.tenant_id=r.tenant_id AND a.refund_id=r.id
+             WHERE a.tenant_id=i.tenant_id AND a.payment_item_id=i.id AND a.is_deleted=0
+               AND r.status&lt;&gt;6 AND r.is_deleted=0 FOR UPDATE)
+        FROM fin_payment p JOIN fin_payment_item i ON i.tenant_id=p.tenant_id AND i.payment_id=p.id
+        WHERE p.tenant_id=#{tenant} AND p.order_id=#{orderId} AND p.store_id=#{store} AND p.status=3 AND p.payment_method=1
+          AND EXISTS (SELECT 1 FROM rent_rental_order o WHERE o.tenant_id=p.tenant_id AND o.id=p.order_id
+              AND o.store_id=p.store_id AND o.currency_code=p.currency_code AND o.is_deleted=0)
+          AND p.currency_code='CNY' AND p.pay_order_id IS NOT NULL AND p.is_deleted=0 AND i.is_deleted=0
+        ORDER BY p.id DESC,i.line_no FOR UPDATE
+    </select>
+
+    <insert id="insertRequest" useGeneratedKeys="true" keyProperty="key.id">
+        INSERT INTO fin_refund(tenant_id,refund_no,payment_id,order_id,store_id,change_id,
+            settlement_revision_id,provider_account_id,applicant_staff_id,refund_cent,currency_code,reason,status)
+        VALUES(#{tenant},#{number},#{payment},#{orderId},#{store},#{change},#{settlement},#{provider},#{staff},#{amount},'CNY',#{reason},1)
+    </insert>
+
+    <insert id="insertItem">
+        INSERT INTO fin_refund_item(tenant_id,refund_id,payment_item_id,refund_cent) VALUES(#{tenant},#{refund},#{item},#{amount})
+    </insert>
+
+    <update id="reserveDeposit">
+        UPDATE fin_deposit d SET status=3 WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND id=#{deposit} AND status=2
+          AND deposit_mode=1 AND amount_cent=#{amount} AND is_deleted=0 AND NOT EXISTS(
+            SELECT 1 FROM fin_deposit_action a WHERE a.tenant_id=d.tenant_id AND a.deposit_id=d.id
+              AND a.action_type IN (4,5) AND a.status IN (1,2,3) AND a.is_deleted=0)
+    </update>
+
+    <insert id="insertAction">
+        INSERT INTO fin_deposit_action(tenant_id,action_no,deposit_id,action_type,refund_id,amount_cent,status)
+        VALUES(#{tenant},UUID(),#{deposit},5,#{refund},#{amount},1)
+    </insert>
+
+    <select id="lockChangeRefunds" resultType="int" useCache="false" flushCache="true">
+        SELECT status FROM fin_refund
+        WHERE tenant_id=#{tenant} AND change_id=#{id} AND is_deleted=0 AND status != 6
+        ORDER BY id FOR UPDATE
+    </select>
+
+    <select id="lockRefundDeposits" resultType="long" useCache="false" flushCache="true">
+        SELECT i.deposit_id FROM fin_refund r
+        JOIN fin_refund_item f ON f.tenant_id=r.tenant_id AND f.refund_id=r.id AND f.is_deleted=0
+        JOIN fin_payment_item i ON i.tenant_id=f.tenant_id AND i.id=f.payment_item_id AND i.payment_id=r.payment_id
+        WHERE r.tenant_id=#{tenant} AND r.change_id=#{id} AND r.status=1 AND r.is_deleted=0
+          AND i.deposit_id IS NOT NULL
+        ORDER BY i.deposit_id FOR UPDATE
+    </select>
+
+    <update id="releaseReservedDeposit">
+        UPDATE fin_deposit_action a JOIN fin_refund r ON r.tenant_id=a.tenant_id AND r.id=a.refund_id
+        JOIN fin_deposit d ON d.tenant_id=a.tenant_id AND d.id=a.deposit_id AND d.order_id=r.order_id
+        SET a.status=4,d.status=2 WHERE a.tenant_id=#{tenant} AND r.change_id=#{id} AND r.status=1
+          AND a.status=1 AND a.action_type=5 AND d.status=3 AND d.deposit_mode=1
+          AND EXISTS (SELECT 1 FROM fin_refund_item f JOIN fin_payment_item i
+              ON i.tenant_id=f.tenant_id AND i.id=f.payment_item_id AND i.payment_id=r.payment_id
+              WHERE f.tenant_id=r.tenant_id AND f.refund_id=r.id AND i.deposit_id=d.id
+                AND f.is_deleted=0 AND i.is_deleted=0 AND f.refund_cent=a.amount_cent)
+          AND a.is_deleted=0 AND d.is_deleted=0 AND r.is_deleted=0
+    </update>
+
+    <update id="closeUnsubmittedRefund">
+        UPDATE fin_refund SET status=6 WHERE tenant_id=#{tenant} AND change_id=#{id} AND status=1
+    </update>
+
+</mapper>

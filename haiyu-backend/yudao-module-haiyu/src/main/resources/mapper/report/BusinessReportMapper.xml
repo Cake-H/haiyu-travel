@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.report.BusinessReportMapper">
+    <!-- 授权快照与聚合在同一 SQL 中核对，组织改绑、门店删除或日界变化时不读取业务数据。 -->
+    <sql id="authorizedStore">
+        AND EXISTS (SELECT 1 FROM org_store s WHERE s.tenant_id = #{tenant} AND s.id = #{store}
+                    AND s.org_id = #{org} AND s.time_zone = #{zone} AND s.is_deleted = 0)
+    </sql>
+
+    <!-- 每个当地日界由 Java 根据 IANA 时区计算，不依赖 MySQL 时区表。 -->
+    <select id="selectOrders" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.report.BusinessReportMapper$OrderTotals">
+        SELECT CASE
+            <foreach collection="days" item="period">
+                WHEN gmt_create &lt; #{period.end} THEN #{period.day}
+            </foreach>
+        END AS business_day,
+        COUNT(*) AS created, SUM(status = 7) AS completed, SUM(status = 8) AS cancelled,
+        SUM(CASE WHEN status != 8 AND currency_code = 'CNY' THEN payable_cent ELSE 0 END) AS due,
+        SUM(CASE WHEN currency_code = 'CNY' THEN 0 ELSE 1 END) AS invalid_currency
+        FROM rent_rental_order
+        WHERE tenant_id = #{tenant} AND store_id = #{store} AND is_deleted = 0
+          AND gmt_create >= #{start} AND gmt_create &lt; #{end}
+        <include refid="authorizedStore"/>
+        GROUP BY business_day ORDER BY business_day
+    </select>
+
+    <select id="hasUndatedPayments" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM pay_order WHERE tenant_id = #{tenant} AND deleted = 0
+                       AND status IN (10, 20) AND success_time IS NULL)
+            OR EXISTS (SELECT 1 FROM pay_refund WHERE tenant_id = #{tenant} AND deleted = 0
+                       AND status = 10 AND success_time IS NULL)
+    </select>
+
+    <select id="selectPayments" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.report.BusinessReportMapper$PaymentTotals">
+        SELECT business_day, SUM(paid_count) AS paid_count, SUM(refund_count) AS refund_count,
+               SUM(paid_cent) AS paid, SUM(refund_cent) AS refund
+        FROM (
+            SELECT DATE(success_time) AS business_day, COUNT(*) AS paid_count, 0 AS refund_count,
+                   SUM(price) AS paid_cent, 0 AS refund_cent
+            FROM pay_order
+            WHERE tenant_id = #{tenant} AND deleted = 0 AND status IN (10, 20)
+              AND success_time >= #{start} AND success_time &lt; #{end}
+            GROUP BY DATE(success_time)
+            UNION ALL
+            SELECT DATE(success_time) AS business_day, 0, COUNT(*), 0, SUM(refund_price)
+            FROM pay_refund
+            WHERE tenant_id = #{tenant} AND deleted = 0 AND status = 10
+              AND success_time >= #{start} AND success_time &lt; #{end}
+            GROUP BY DATE(success_time)
+        ) totals GROUP BY business_day ORDER BY business_day
+    </select>
+
+    <!-- 先转 DECIMAL 再取负值，避免 BIGINT UNSIGNED 流出时下溢。退款是净额中的明细。 -->
+    <select id="selectFunds" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.report.BusinessReportMapper$FundTotals">
+        SELECT business_day, currency_code,
+               SUM(CASE WHEN account_type IN (1, 2) THEN delta ELSE 0 END) AS income_cent,
+               SUM(CASE WHEN account_type = 3 THEN delta ELSE 0 END) AS rental_deposit_cent,
+               SUM(CASE WHEN account_type = 4 THEN delta ELSE 0 END) AS violation_deposit_cent,
+               SUM(refund_delta) AS refund_cent,
+               SUM(CASE WHEN account_type = 5 THEN delta ELSE 0 END) AS sharing_cent,
+               SUM(invalid_entry) AS invalid_entries
+        FROM (
+            SELECT CASE
+                <foreach collection="days" item="period">
+                    WHEN booked_at &lt; #{period.end} THEN #{period.day}
+                </foreach>
+                END AS business_day, currency_code, account_type, source_type, direction, amount_cent,
+                CASE WHEN direction = 1 THEN CAST(amount_cent AS DECIMAL(20, 0))
+                     ELSE -CAST(amount_cent AS DECIMAL(20, 0)) END AS delta,
+                CASE WHEN source_type = 2 AND direction = 2 THEN CAST(amount_cent AS DECIMAL(20, 0))
+                     WHEN source_type = 5 AND EXISTS (
+                         SELECT 1 FROM fin_fund_ledger orig
+                         WHERE orig.id = l.reversal_ledger_id AND orig.tenant_id = l.tenant_id
+                           AND orig.source_type = 2 AND orig.direction = 2 AND orig.is_deleted = 0)
+                     THEN -CAST(amount_cent AS DECIMAL(20, 0))
+                     ELSE 0 END AS refund_delta,
+                CASE WHEN account_type NOT IN (1, 2, 3, 4, 5) OR source_type NOT IN (1, 2, 3, 4, 5)
+                       OR direction NOT IN (1, 2)
+                       OR (source_type = 5 AND NOT EXISTS (
+                           SELECT 1 FROM fin_fund_ledger original
+                           WHERE original.id = l.reversal_ledger_id AND original.tenant_id = l.tenant_id
+                             AND original.store_id = l.store_id AND original.order_id = l.order_id
+                             AND original.account_type = l.account_type AND original.currency_code = l.currency_code
+                             AND original.direction != l.direction AND original.amount_cent = l.amount_cent
+                             AND original.source_type != 5 AND original.is_deleted = 0))
+                       THEN 1 ELSE 0 END AS invalid_entry
+            FROM fin_fund_ledger l
+            WHERE tenant_id = #{tenant} AND store_id = #{store} AND is_deleted = 0
+              AND booked_at >= #{start} AND booked_at &lt; #{end}
+            <include refid="authorizedStore"/>
+        ) entries
+        GROUP BY business_day, currency_code ORDER BY business_day, currency_code
+    </select>
+</mapper>

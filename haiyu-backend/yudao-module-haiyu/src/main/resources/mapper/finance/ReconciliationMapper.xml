@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.ReconciliationMapper">
+
+    <select id="lockAccount" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM sys_provider_account WHERE tenant_id=#{tenant} AND id=#{account}
+         AND service_type='PAY' AND is_deleted=0 FOR UPDATE
+    </select>
+
+    <select id="existing" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM fin_recon_batch WHERE tenant_id=#{tenant} AND provider_account_id=#{account}
+         AND bill_date=#{day} AND bill_type=#{type} AND is_deleted=0 FOR UPDATE
+    </select>
+
+    <insert id="insertBatch" useGeneratedKeys="true" keyProperty="key.id">
+        INSERT INTO fin_recon_batch(tenant_id,provider_account_id,batch_no,bill_date,bill_type,source_file_id)
+         VALUES(#{tenant},#{account},UUID(),#{day},#{type},#{file})
+    </insert>
+
+    <select id="selectLedger" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.ReconciliationMapper$Ledger" useCache="false" flushCache="true">
+        SELECT l.id,l.store_id,l.order_id,o.order_no,l.source_line_no,
+                COALESCE(p.provider_trade_no,r.provider_ref) AS trade,
+                IF(l.direction=1,CAST(l.amount_cent AS SIGNED),-CAST(l.amount_cent AS SIGNED)) AS amount,
+                IF(o.id IS NOT NULL AND o.currency_code=l.currency_code AND i.id IS NOT NULL AND l.account_type=i.account_type AND l.currency_code='CNY'
+                   AND ((p.id IS NOT NULL AND l.direction=1 AND i.amount_cent=l.amount_cent)
+                      OR (r.id IS NOT NULL AND original.id IS NOT NULL AND l.direction=2 AND f.refund_cent=l.amount_cent)),1,0) AS verified,
+                l.booked_at,NULL AS header_gap,l.source_id,l.source_type
+         FROM fin_fund_ledger l LEFT JOIN rent_rental_order o ON o.tenant_id=l.tenant_id AND o.id=l.order_id
+           AND o.store_id=l.store_id AND o.is_deleted=0
+         LEFT JOIN fin_payment p ON p.tenant_id=l.tenant_id AND l.source_type=1 AND p.id=l.source_id
+           AND p.order_id=l.order_id AND p.store_id=l.store_id AND p.provider_account_id=l.provider_account_id
+           AND p.paid_at>=#{start} AND p.paid_at&lt;#{end} AND p.currency_code=l.currency_code AND p.status=3 AND p.is_deleted=0
+         LEFT JOIN fin_refund r ON r.tenant_id=l.tenant_id AND l.source_type=2 AND r.id=l.source_id
+           AND r.order_id=l.order_id AND r.store_id=l.store_id AND r.provider_account_id=l.provider_account_id
+           AND r.refunded_at>=#{start} AND r.refunded_at&lt;#{end} AND r.currency_code=l.currency_code AND r.status=4 AND r.is_deleted=0
+         LEFT JOIN fin_payment original ON original.tenant_id=r.tenant_id AND original.id=r.payment_id
+           AND original.order_id=r.order_id AND original.store_id=r.store_id AND original.status=3
+           AND original.provider_account_id=r.provider_account_id AND original.currency_code=r.currency_code
+           AND original.is_deleted=0
+         LEFT JOIN fin_payment_item i ON i.tenant_id=l.tenant_id AND i.payment_id=COALESCE(p.id,r.payment_id)
+           AND i.line_no=l.source_line_no AND i.is_deleted=0
+         LEFT JOIN fin_refund_item f ON f.tenant_id=l.tenant_id AND f.refund_id=r.id AND f.payment_item_id=i.id AND f.is_deleted=0
+         WHERE l.tenant_id=#{tenant} AND l.provider_account_id=#{account} AND l.is_deleted=0
+           AND l.booked_at>=#{start} AND l.booked_at&lt;#{end} AND l.source_type IN (1,2)
+        <!-- 同一读视图独立取成功收退款。缺分录保留原行号，汇总差额用行号 0，不参与外部逐行匹配。 -->
+        UNION ALL
+        SELECT NULL,h.store_id,h.order_id,o.order_no,i.line_no,h.provider_trade_no,
+               CAST(i.amount_cent AS SIGNED),0,h.paid_at,NULL,h.id,1
+          FROM fin_payment h
+         JOIN fin_payment_item i ON i.tenant_id=h.tenant_id AND i.payment_id=h.id AND i.is_deleted=0
+         LEFT JOIN rent_rental_order o ON o.tenant_id=h.tenant_id AND o.id=h.order_id
+           AND o.store_id=h.store_id AND o.is_deleted=0
+         WHERE h.tenant_id=#{tenant} AND h.provider_account_id=#{account} AND h.status=3 AND h.is_deleted=0
+           AND h.paid_at>=#{start} AND h.paid_at&lt;#{end}
+           AND NOT EXISTS (SELECT 1 FROM fin_fund_ledger x WHERE x.tenant_id=h.tenant_id AND x.source_type=1
+               AND x.source_id=h.id AND x.source_line_no=i.line_no AND x.is_deleted=0
+               AND x.provider_account_id=h.provider_account_id AND x.booked_at>=#{start} AND x.booked_at&lt;#{end})
+        UNION ALL
+        SELECT NULL,h.store_id,h.order_id,NULL,0,h.provider_trade_no,
+               CAST(h.amount_cent AS SIGNED),0,h.paid_at,CAST(h.amount_cent AS SIGNED)-COALESCE(SUM(i.amount_cent),0),h.id,1
+          FROM fin_payment h
+         LEFT JOIN fin_payment_item i ON i.tenant_id=h.tenant_id AND i.payment_id=h.id AND i.is_deleted=0
+         WHERE h.tenant_id=#{tenant} AND h.provider_account_id=#{account} AND h.status=3 AND h.is_deleted=0
+           AND h.paid_at>=#{start} AND h.paid_at&lt;#{end}
+         GROUP BY h.id,h.store_id,h.order_id,h.provider_trade_no,h.amount_cent,h.paid_at
+        HAVING h.amount_cent!=COALESCE(SUM(i.amount_cent),0) OR COUNT(i.id)=0
+        UNION ALL
+        SELECT NULL,h.store_id,h.order_id,o.order_no,i.line_no,h.provider_ref,
+               -CAST(f.refund_cent AS SIGNED),0,h.refunded_at,NULL,h.id,2
+          FROM fin_refund h
+         JOIN fin_refund_item f ON f.tenant_id=h.tenant_id AND f.refund_id=h.id AND f.is_deleted=0
+         JOIN fin_payment_item i ON i.tenant_id=f.tenant_id AND i.id=f.payment_item_id
+           AND i.payment_id=h.payment_id AND i.is_deleted=0
+         LEFT JOIN rent_rental_order o ON o.tenant_id=h.tenant_id AND o.id=h.order_id
+           AND o.store_id=h.store_id AND o.is_deleted=0
+         WHERE h.tenant_id=#{tenant} AND h.provider_account_id=#{account} AND h.status=4 AND h.is_deleted=0
+           AND h.refunded_at>=#{start} AND h.refunded_at&lt;#{end}
+           AND NOT EXISTS (SELECT 1 FROM fin_fund_ledger x WHERE x.tenant_id=h.tenant_id AND x.source_type=2
+               AND x.source_id=h.id AND x.source_line_no=i.line_no AND x.is_deleted=0
+               AND x.provider_account_id=h.provider_account_id AND x.booked_at>=#{start} AND x.booked_at&lt;#{end})
+        UNION ALL
+        SELECT NULL,h.store_id,h.order_id,NULL,0,h.provider_ref,
+               -CAST(h.refund_cent AS SIGNED),0,h.refunded_at,COALESCE(SUM(IF(i.id IS NULL,0,f.refund_cent)),0)-CAST(h.refund_cent AS SIGNED),h.id,2
+          FROM fin_refund h
+         LEFT JOIN fin_refund_item f ON f.tenant_id=h.tenant_id AND f.refund_id=h.id AND f.is_deleted=0
+         LEFT JOIN fin_payment_item i ON i.tenant_id=f.tenant_id AND i.id=f.payment_item_id
+           AND i.payment_id=h.payment_id AND i.is_deleted=0
+         WHERE h.tenant_id=#{tenant} AND h.provider_account_id=#{account} AND h.status=4 AND h.is_deleted=0
+           AND h.refunded_at>=#{start} AND h.refunded_at&lt;#{end}
+         GROUP BY h.id,h.store_id,h.order_id,h.provider_ref,h.refund_cent,h.refunded_at
+        HAVING h.refund_cent!=COALESCE(SUM(IF(i.id IS NULL,0,f.refund_cent)),0) OR COUNT(i.id)!=COUNT(f.refund_cent)
+        ORDER BY booked_at,id,order_id,source_line_no
+    </select>
+
+    <insert id="insertEntry" useGeneratedKeys="true" keyProperty="key.id">
+        INSERT INTO fin_recon_entry(tenant_id,batch_id,row_no,provider_trade_no,order_id,ledger_id,
+             provider_cent,bank_cent,platform_cent,currency_code,trade_at,match_status)
+         VALUES(#{tenant},#{batch},#{row},#{e.trade},#{e.orderId},#{e.ledger},#{e.provider},#{e.bank},
+                #{e.platform},#{e.currency},#{e.time},#{e.status})
+    </insert>
+
+    <insert id="insertDifference">
+        INSERT INTO fin_recon_difference(tenant_id,batch_id,entry_id,store_id,difference_kind,difference_cent)
+         VALUES(#{tenant},#{batch},#{entry},#{store},#{kind},#{amount})
+    </insert>
+
+    <update id="finish">
+        UPDATE fin_recon_batch SET imported_count=#{count},mismatch_count=#{errors},status=IF(#{errors}=0,3,4)
+         WHERE tenant_id=#{tenant} AND id=#{batch} AND status=1 AND is_deleted=0
+    </update>
+
+    <select id="differences" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.ReconciliationMapper$Difference" useCache="false" flushCache="true">
+        SELECT d.id,d.store_id,d.assignee_staff_id,d.status,d.difference_kind,d.difference_cent,
+                e.provider_trade_no,o.order_no,d.resolution,e.ledger_id,e.platform_cent,e.provider_cent,e.bank_cent,
+                e.currency_code,COALESCE(a.staff_id,0),d.batch_id,e.row_no,b.provider_account_id,
+                b.bill_date,b.bill_type,COALESCE(l.source_line_no,x.source_line_no,y.source_line_no),
+               x.id AS evidence_id,x.source_order_no AS latest_order,x.provider_cent AS latest_provider,
+               x.bank_cent AS latest_bank,x.currency_code AS latest_currency,
+               IF(z.id IS NULL,NULL,IF(z.direction=1,CAST(z.amount_cent AS SIGNED),-CAST(z.amount_cent AS SIGNED))) AS late_platform
+         FROM fin_recon_difference d JOIN fin_recon_entry e ON e.tenant_id=d.tenant_id AND e.id=d.entry_id
+           AND e.batch_id=d.batch_id AND e.is_deleted=0
+         JOIN fin_recon_batch b ON b.tenant_id=d.tenant_id AND b.id=d.batch_id AND b.is_deleted=0
+         LEFT JOIN fin_fund_ledger l ON l.tenant_id=e.tenant_id AND l.id=e.ledger_id AND l.order_id=e.order_id
+           AND l.store_id=d.store_id AND l.provider_account_id=b.provider_account_id AND l.is_deleted=0
+         LEFT JOIN rent_rental_order o ON o.tenant_id=d.tenant_id AND o.id=e.order_id AND o.store_id=d.store_id AND o.is_deleted=0
+         LEFT JOIN fin_recon_followup x ON x.tenant_id=e.tenant_id AND x.entry_id=e.id AND x.batch_id=e.batch_id
+            AND x.id=(SELECT MAX(u.id) FROM fin_recon_followup u WHERE u.tenant_id=e.tenant_id
+                AND u.entry_id=e.id AND u.is_deleted=0 AND u.source_file_id IS NOT NULL)
+        LEFT JOIN fin_recon_followup y ON y.tenant_id=e.tenant_id AND y.entry_id=e.id AND y.batch_id=e.batch_id
+            AND y.id=(SELECT MAX(v.id) FROM fin_recon_followup v WHERE v.tenant_id=e.tenant_id
+                AND v.entry_id=e.id AND v.is_deleted=0 AND v.ledger_id IS NOT NULL)
+        LEFT JOIN fin_fund_ledger z ON z.tenant_id=y.tenant_id AND z.id=y.ledger_id
+            AND z.provider_account_id=b.provider_account_id AND z.is_deleted=0
+        LEFT JOIN sys_review_record a ON a.tenant_id=d.tenant_id AND a.entity_id=d.batch_id AND a.action_code='RECON_IMPORT'
+         WHERE d.tenant_id=#{tenant} AND d.is_deleted=0 AND d.id>#{after}
+           <if test="id != null">AND d.id=#{id}</if>
+           <if test="batch != null">AND d.batch_id=#{batch}</if>
+           <if test="store != null">AND d.store_id=#{store}</if>
+         ORDER BY d.id LIMIT 50
+    </select>
+
+    <update id="propose">
+        UPDATE fin_recon_difference SET assignee_staff_id=#{actor},resolution=#{reason},status=2
+         WHERE tenant_id=#{tenant} AND id=#{id} AND status=1 AND is_deleted=0
+    </update>
+
+    <update id="resolve">
+        UPDATE fin_recon_difference SET resolved_at=UTC_TIMESTAMP(3),status=3
+         WHERE tenant_id=#{tenant} AND id=#{id} AND status=2 AND assignee_staff_id!=#{actor} AND is_deleted=0
+          AND NOT EXISTS (SELECT 1 FROM fin_recon_followup f WHERE f.tenant_id=#{tenant}
+              AND f.entry_id=fin_recon_difference.entry_id AND f.staff_id=#{actor} AND f.is_deleted=0)
+    </update>
+
+
+    <select id="pendingBatches" resultType="long" useCache="false" flushCache="true">
+        SELECT b.id FROM fin_recon_batch b
+        WHERE b.tenant_id=#{tenant} AND b.is_deleted=0 AND b.status IN (3,4) AND b.id&gt;#{after}
+          AND (EXISTS (
+            SELECT 1 FROM fin_fund_ledger l
+            WHERE l.tenant_id=b.tenant_id AND l.provider_account_id=b.provider_account_id
+              AND l.booked_at&gt;=b.bill_date AND l.booked_at&lt;DATE_ADD(b.bill_date,INTERVAL 1 DAY)
+              AND l.source_type IN (1,2) AND l.is_deleted=0
+              AND NOT EXISTS (SELECT 1 FROM fin_recon_entry e WHERE e.tenant_id=b.tenant_id
+                  AND e.batch_id=b.id AND e.ledger_id=l.id AND e.is_deleted=0)
+              AND NOT EXISTS (SELECT 1 FROM fin_recon_followup f WHERE f.tenant_id=b.tenant_id
+                  AND f.batch_id=b.id AND f.ledger_id=l.id AND f.is_deleted=0))
+          OR EXISTS (SELECT 1 FROM fin_payment h
+              WHERE h.tenant_id=b.tenant_id AND h.provider_account_id=b.provider_account_id
+                AND h.status=3 AND h.is_deleted=0 AND h.paid_at>=b.bill_date
+                AND h.paid_at&lt;DATE_ADD(b.bill_date,INTERVAL 1 DAY)
+                AND ((h.amount_cent!=COALESCE((SELECT SUM(i.amount_cent) FROM fin_payment_item i WHERE i.tenant_id=h.tenant_id AND i.payment_id=h.id AND i.is_deleted=0),-1)
+                    AND NOT EXISTS (SELECT 1 FROM fin_recon_followup t WHERE t.tenant_id=b.tenant_id
+                        AND t.batch_id=b.id AND t.evidence_key=CONCAT('G1:',h.id,':0') AND t.is_deleted=0))
+                  OR EXISTS (SELECT 1 FROM fin_payment_item i WHERE i.tenant_id=h.tenant_id AND i.payment_id=h.id AND i.is_deleted=0
+                    AND NOT EXISTS (SELECT 1 FROM fin_fund_ledger g WHERE g.tenant_id=h.tenant_id
+                        AND g.provider_account_id=h.provider_account_id AND g.source_type=1
+                        AND g.source_id=h.id AND g.source_line_no=i.line_no AND g.is_deleted=0
+                        AND g.booked_at>=b.bill_date AND g.booked_at&lt;DATE_ADD(b.bill_date,INTERVAL 1 DAY))
+                    AND NOT EXISTS (SELECT 1 FROM fin_recon_followup t WHERE t.tenant_id=b.tenant_id
+                        AND t.batch_id=b.id AND t.evidence_key=CONCAT('G1:',h.id,':',i.line_no) AND t.is_deleted=0))))
+          OR EXISTS (SELECT 1 FROM fin_refund h
+              WHERE h.tenant_id=b.tenant_id AND h.provider_account_id=b.provider_account_id
+                AND h.status=4 AND h.is_deleted=0 AND h.refunded_at>=b.bill_date
+                AND h.refunded_at&lt;DATE_ADD(b.bill_date,INTERVAL 1 DAY)
+                AND ((h.refund_cent!=COALESCE((SELECT SUM(f.refund_cent) FROM fin_refund_item f JOIN fin_payment_item i ON i.tenant_id=f.tenant_id
+                      AND i.id=f.payment_item_id AND i.payment_id=h.payment_id AND i.is_deleted=0
+                    WHERE f.tenant_id=h.tenant_id AND f.refund_id=h.id AND f.is_deleted=0),-1)
+                    AND NOT EXISTS (SELECT 1 FROM fin_recon_followup t WHERE t.tenant_id=b.tenant_id
+                        AND t.batch_id=b.id AND t.evidence_key=CONCAT('G2:',h.id,':0') AND t.is_deleted=0))
+                  OR EXISTS (SELECT 1 FROM fin_refund_item f JOIN fin_payment_item i ON i.tenant_id=f.tenant_id
+                      AND i.id=f.payment_item_id AND i.payment_id=h.payment_id AND i.is_deleted=0
+                    WHERE f.tenant_id=h.tenant_id AND f.refund_id=h.id AND f.is_deleted=0
+                    AND NOT EXISTS (SELECT 1 FROM fin_fund_ledger g WHERE g.tenant_id=h.tenant_id
+                        AND g.provider_account_id=h.provider_account_id AND g.source_type=2
+                        AND g.source_id=h.id AND g.source_line_no=i.line_no AND g.is_deleted=0
+                        AND g.booked_at>=b.bill_date AND g.booked_at&lt;DATE_ADD(b.bill_date,INTERVAL 1 DAY))
+                    AND NOT EXISTS (SELECT 1 FROM fin_recon_followup t WHERE t.tenant_id=b.tenant_id
+                        AND t.batch_id=b.id AND t.evidence_key=CONCAT('G2:',h.id,':',i.line_no) AND t.is_deleted=0)))))
+        ORDER BY b.id LIMIT 50
+    </select>
+
+    <select id="lockBatch" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.ReconciliationMapper$Batch"
+            useCache="false" flushCache="true">
+        SELECT id,provider_account_id,bill_date,bill_type,source_file_id FROM fin_recon_batch
+        WHERE tenant_id=#{tenant} AND id=#{batch} AND is_deleted=0 AND status IN (3,4) FOR UPDATE
+    </select>
+
+    <select id="lastRow" resultType="int" useCache="false" flushCache="true">
+        SELECT COALESCE(MAX(row_no),0) FROM fin_recon_entry
+        WHERE tenant_id=#{tenant} AND batch_id=#{batch}
+    </select>
+
+    <select id="recordedLedgers" resultType="long" useCache="false" flushCache="true">
+        SELECT ledger_id FROM fin_recon_entry
+        WHERE tenant_id=#{tenant} AND batch_id=#{batch} AND ledger_id IS NOT NULL AND is_deleted=0
+        UNION ALL
+        SELECT ledger_id FROM fin_recon_followup
+        WHERE tenant_id=#{tenant} AND batch_id=#{batch} AND ledger_id IS NOT NULL AND is_deleted=0
+    </select>
+
+    <select id="openEntries" resultType="long" useCache="false" flushCache="true">
+        SELECT DISTINCT e.id FROM fin_recon_entry e
+        JOIN fin_recon_difference d ON d.tenant_id=e.tenant_id AND d.batch_id=e.batch_id
+            AND d.entry_id=e.id AND d.is_deleted=0 AND d.status IN (1,2)
+        LEFT JOIN fin_fund_ledger l ON l.tenant_id=e.tenant_id AND l.id=e.ledger_id AND l.is_deleted=0
+        WHERE e.tenant_id=#{tenant} AND e.batch_id=#{batch} AND e.is_deleted=0
+          AND e.provider_trade_no=#{trade} AND (l.source_line_no=#{line} OR EXISTS (
+              SELECT 1 FROM fin_recon_followup f WHERE f.tenant_id=e.tenant_id AND f.batch_id=e.batch_id
+                AND f.entry_id=e.id AND f.source_line_no=#{line} AND f.is_deleted=0))
+        LIMIT 2 FOR UPDATE
+    </select>
+
+    <update id="flag">
+        UPDATE fin_recon_batch SET status=4,mismatch_count=mismatch_count+#{count}
+        WHERE tenant_id=#{tenant} AND id=#{batch} AND status IN (3,4) AND is_deleted=0
+    </update>
+
+
+    <!-- 原处置依据已在 sys_review_record 独立留存。已核销记录禁止回写。 -->
+    <update id="reopen">
+        UPDATE fin_recon_difference SET status=1,assignee_staff_id=NULL,resolution=NULL
+        WHERE tenant_id=#{tenant} AND batch_id=#{batch} AND entry_id=#{entry} AND status=2 AND is_deleted=0
+    </update>
+
+
+    <select id="priorGap" resultType="long" useCache="false" flushCache="true">
+        SELECT e.id FROM fin_recon_entry e
+        WHERE e.tenant_id=#{tenant} AND e.batch_id=#{batch} AND e.is_deleted=0 AND e.ledger_id IS NULL
+          AND e.order_id=#{item.orderId} AND e.platform_cent=#{item.amount}
+          AND e.provider_trade_no &lt;=&gt; #{item.trade}
+          AND EXISTS (SELECT 1 FROM sys_review_record a WHERE a.tenant_id=e.tenant_id AND a.entity_id=e.id
+              AND a.store_id=#{item.store} AND a.action_code='RECON_SOURCE' AND a.reason=#{trace})
+        LIMIT 2
+    </select>
+
+</mapper>

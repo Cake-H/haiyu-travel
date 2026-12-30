@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.fulfillment.FulfillmentTaskMapper">
+
+    <select id="selectTasks" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.fulfillment.FulfillmentTaskMapper$TaskRow" useCache="false" flushCache="true">
+        SELECT t.id,o.order_no,t.task_type,t.status,t.plan_at,s.time_zone,t.assignee_staff_id
+        FROM rent_fulfillment_task t JOIN rent_rental_order o
+          ON t.tenant_id=o.tenant_id AND t.store_id=o.store_id AND t.order_id=o.id
+        JOIN org_store s ON s.tenant_id=t.tenant_id AND s.id=t.store_id
+        WHERE t.tenant_id=#{tenant} AND t.store_id=#{store} AND t.is_deleted=0 AND o.is_deleted=0
+          AND t.status IN (1,2,3) AND (#{dispatcher}=1 OR t.assignee_staff_id=#{staff})
+        ORDER BY t.plan_at,t.id
+    </select>
+
+    <select id="lockAssignment" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.fulfillment.FulfillmentTaskMapper$Assignment" useCache="false" flushCache="true">
+        SELECT status,assignee_staff_id FROM rent_fulfillment_task
+        WHERE tenant_id=#{tenant} AND store_id=#{store} AND id=#{task} AND is_deleted=0
+          AND (status IN (1,2) OR (status=4 AND EXISTS (
+              SELECT 1 FROM rent_handover h JOIN rent_rental_order o ON o.tenant_id=h.tenant_id AND o.id=h.order_id
+              WHERE h.tenant_id=rent_fulfillment_task.tenant_id AND h.store_id=rent_fulfillment_task.store_id
+                AND h.task_id=rent_fulfillment_task.id AND h.status=3 AND h.is_deleted=0
+                AND o.status IN (4,5) AND o.is_deleted=0
+                AND h.revision_no=(SELECT MAX(v.revision_no) FROM rent_handover v
+                    WHERE v.tenant_id=h.tenant_id AND v.task_id=h.task_id AND v.is_deleted=0)))) FOR UPDATE
+    </select>
+
+    <update id="assign">
+        UPDATE rent_fulfillment_task SET status=IF(status=4,4,2),assignee_staff_id=#{employee}
+        WHERE tenant_id=#{tenant} AND store_id=#{store} AND id=#{task}
+    </update>
+
+    <insert id="insertAssignment">
+        INSERT INTO rent_task_log(tenant_id,task_id,staff_id,from_staff_id,to_staff_id,
+            from_status,to_status,reason) VALUES(#{tenant},#{task},#{staff},#{previous},#{employee},#{status},IF(#{status}=4,4,2),#{reason})
+    </insert>
+
+    <select id="lockAcceptable" resultType="java.lang.Integer" useCache="false" flushCache="true">
+        SELECT status FROM rent_fulfillment_task WHERE tenant_id=#{tenant} AND store_id=#{store} AND id=#{task} AND is_deleted=0
+          AND ((status=1 AND #{dispatcher}=1 AND ISNULL(assignee_staff_id))
+            OR (status IN (2,3) AND assignee_staff_id=#{staff})) FOR UPDATE
+    </select>
+
+    <update id="accept">
+        UPDATE rent_fulfillment_task SET status=3,assignee_staff_id=#{staff},accepted_at=UTC_TIMESTAMP(3)
+        WHERE tenant_id=#{tenant} AND store_id=#{store} AND id=#{task}
+    </update>
+
+    <insert id="insertAcceptance">
+        INSERT INTO rent_task_log(tenant_id,task_id,staff_id,from_staff_id,to_staff_id,
+            from_status,to_status,reason)
+        VALUES(#{tenant},#{task},#{staff},#{previous},#{staff},#{before},3,'移动端接单')
+    </insert>
+
+    <select id="selectVehicles" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.fulfillment.FulfillmentTaskMapper$Vehicle" useCache="false" flushCache="true">
+        SELECT v.id,v.plate_no,v.status,m.model_name,v.mileage_km FROM fleet_vehicle v
+        JOIN fleet_car_model m ON m.tenant_id=v.tenant_id AND m.id=v.model_id
+        WHERE v.tenant_id=#{tenant} AND v.store_id=#{store} AND v.is_deleted=0 ORDER BY v.plate_no
+    </select>
+
+    <select id="lockOrder" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM rent_rental_order WHERE tenant_id=#{tenant} AND id=#{orderId} AND store_id=#{store}
+          AND status BETWEEN 3 AND 6 AND is_deleted=0 FOR UPDATE
+    </select>
+
+    <select id="selectIncident" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM rent_incident WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND incident_type=#{type}
+          AND description=#{note} AND status IN (1,2) AND is_deleted=0
+    </select>
+
+    <insert id="insertIncident">
+        INSERT INTO rent_incident(tenant_id,incident_no,order_id,vehicle_id,customer_id,store_id,
+            incident_type,assignee_staff_id,occurred_at,description)
+        SELECT tenant_id,#{number},id,vehicle_id,customer_id,store_id,#{type},#{staff},UTC_TIMESTAMP(3),#{note}
+        FROM rent_rental_order WHERE tenant_id=#{tenant} AND id=#{orderId}
+    </insert>
+
+    <update id="resolveIncident">
+        UPDATE rent_incident SET liability_note=#{reason},charge_cent=#{charge},assignee_staff_id=#{staff},closed_at=UTC_TIMESTAMP(3),status=3
+        WHERE tenant_id=#{tenant} AND store_id=#{store} AND id=#{incident} AND status IN (1,2) AND is_deleted=0
+          AND (assignee_staff_id IS NULL OR assignee_staff_id&lt;&gt;#{staff})
+          AND (incident_type IN (3,4,6) OR #{charge}=0)
+    </update>
+
+    <select id="selectIncidentOrder" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT order_id FROM rent_incident WHERE tenant_id=#{tenant} AND store_id=#{store} AND id=#{incident} AND is_deleted=0
+    </select>
+
+    <select id="countOpenIncidents" resultType="int" useCache="false" flushCache="true">
+        SELECT COUNT(*) FROM rent_incident WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND status IN (1,2) AND is_deleted=0
+    </select>
+</mapper>

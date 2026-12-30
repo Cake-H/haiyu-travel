@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.integration.ChannelTaskMapper">
+    <select id="selectTasks" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.integration.ChannelTaskMapper$TaskRow">
+        SELECT r.id,r.job_key AS number,r.state AS status,
+          r.service_type, r.action_code, r.version_ref, COALESCE(d.attempts,0) AS attempts
+        FROM sys_channel_receipt r LEFT JOIN sys_provider_dispatch d
+          ON r.tenant_id=d.tenant_id AND r.job_key=d.job_key
+        WHERE r.tenant_id=#{tenant} AND r.id&gt;#{after} AND r.state&lt;&gt;'SUCCESS' ORDER BY r.id LIMIT 50
+    </select>
+
+    <update id="resetDue">
+        UPDATE sys_channel_receipt r JOIN sys_provider_dispatch d
+          ON d.tenant_id=r.tenant_id AND d.job_key=r.job_key
+        JOIN sys_provider_account a ON a.id=r.account_id AND a.tenant_id=r.tenant_id
+        SET d.attempts=0,d.retry_at=UTC_TIMESTAMP(3)
+        WHERE r.tenant_id=#{tenant} AND r.id=#{id} AND r.state IN ('READY','WAIT') AND r.digest IS NULL
+          AND r.action_code&lt;&gt;'MESSAGE' AND d.is_done=0 AND d.retry_at&lt;=UTC_TIMESTAMP(3)
+          AND a.is_enabled=1 AND a.secret_ref=r.version_ref AND a.is_deleted=0
+    </update>
+
+    <insert id="insertAudit">
+        INSERT INTO sys_review_record(tenant_id,store_id,staff_id,action_code,entity_id,reason)
+        VALUES(#{tenant},0,#{staff},'RETRY',#{id},#{reason})
+    </insert>
+</mapper>

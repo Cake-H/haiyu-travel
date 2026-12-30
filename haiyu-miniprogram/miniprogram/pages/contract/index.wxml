@@ -1,0 +1,28 @@
+<view class="screen">
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{busy}}" class="note">正在处理，请稍候…</view>
+
+  <view class="panel" wx:if="{{order}}">
+    <view class="title">{{order.name}}</view>
+    <view class="caption space">{{order.number}}</view>
+    <view class="line">门店<text>{{order.store}}</text></view>
+    <view class="line">押金<text class="price">{{deposit}}</text></view>
+  </view>
+  <view wx:if="{{order.status===1}}" class="panel">
+    <view class="heading">信用免押评估</view>
+    <view wx:if="{{credit}}" class="line gold">{{credit}}</view>
+    <view class="note">申请审核和冻结授权需要渠道支持。未授权、评估未通过或渠道暂不可用时仍收取普通押金。</view>
+    <button class="outline space" bindtap="refresh">刷新评估进度</button>
+    <button class="primary space" wx:if="{{creditRequest}}" bindtap="launch" disabled="{{busy}}">前往渠道授权</button>
+    <button wx:else class="primary space" bindtap="request" data-action="credit" disabled="{{busy || !order.deposit}}">申请评估</button>
+  </view>
+  <view wx:elif="{{contract}}" class="panel">
+    <view class="row title">租赁合同<text class="gold">{{states[contract.status]}}</text></view>
+    <view class="caption space" user-select>{{contract.contractNo}}</view>
+    <view class="note space" style="white-space:pre-wrap">{{terms || '本店尚未配置该车型合同模板，请联系门店。'}}</view>
+    <button class="primary space" wx:if="{{!staff && order.status===2 && terms && !contract.status}}" bindtap="request" disabled="{{busy}}">阅读并申请签署</button>
+    <button wx:if="{{!staff && contract.status===2}}" class="primary space" bindtap="launch" disabled="{{busy}}">前往电子签署</button>
+    <view class="gold space" wx:if="{{contract.archived}}" bindtap="archive">查阅签署文件　›</view>
+    <button class="outline space" bindtap="refresh">刷新签署进度</button>
+  </view>
+</view>

@@ -1,0 +1,43 @@
+<view class="screen">
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{busy}}" class="note">正在处理，请稍候…</view>
+
+  <view class="row space">
+    <button disabled="{{busy}}" class="outline small" data-type="GPS" bindtap="lookup">设备在线状态</button>
+    <button disabled="{{busy}}" class="outline small" data-type="VIOLATION" bindtap="lookup">查询违章</button>
+  </view>
+  <view class="tabs"><view wx:for="{{labels}}" wx:key="*this" data-index="{{index}}" bindtap="tab" class="pill {{tab===index?'selected':''}}">{{item}}</view></view>
+  <view class="panel" wx:if="{{tab<2}}">
+    <block wx:if="{{tab===0}}">
+      <view class="title">整备检查</view>
+      <checkbox-group data-key="checks" bindchange="edit">
+        <label class="line">清洁与消毒<checkbox value="clean"/></label>
+        <label class="line">补油或充电<checkbox value="energy"/></label>
+        <label class="line">车况与安全检查<checkbox value="safe"/></label>
+      </checkbox-group>
+    </block>
+    <block wx:else>
+      <picker range="{{categories}}" data-key="category" bindchange="edit"><view class="line">故障类型<text class="gold">{{categories[category]}} ⌄</text></view></picker>
+      <view class="line">立即停运<switch color="#ab844c" checked="{{suspend}}" data-key="suspend" bindchange="edit"/></view>
+    </block>
+    <textarea class="field" style="height:180rpx" placeholder="{{tab?'故障位置与现象':'耗材与整备情况'}}" data-key="notes" maxlength="400" bindinput="edit"/>
+    <button class="outline" bindtap="photo">{{photo?'重新拍摄':'添加现场照片'}}</button>
+    <button class="primary space" disabled="{{busy}}" bindtap="register">提交{{labels[tab]}}</button>
+    <view class="caption space">如提交时断网，请留在本页，恢复网络后重新提交原记录。</view>
+  </view>
+  <block wx:if="{{tab===1}}">
+    <view class="panel" wx:for="{{faults}}" wx:key="id">
+      <view class="row">{{item.category}}<text class="gold">{{faultStates[item.status]}}</text></view>
+      <view class="note space">{{item.notes}}</view>
+      <view wx:if="{{item.suspended}}" class="caption">停运 {{item.minutes}} 分钟</view>
+      <button wx:if="{{item.status===2 && item.suspended}}" class="outline space" bindtap="restore">调度员确认维修完成</button>
+      <button wx:elif="{{item.status<=2}}" class="outline space" bindtap="maintain" data-id="{{item.id}}">{{item.status===1?'开始维修':'完成维修'}}</button>
+    </view>
+  </block>
+  <view wx:if="{{tab===2}}" class="panel">
+    <view class="title">领用押金（元）</view>
+    <input class="field" type="digit" data-key="deposit" value="{{deposit}}" bindinput="edit"/>
+    <button class="primary" bindtap="scan" data-issue="{{true}}">扫码领用</button>
+    <button class="outline space" bindtap="scan" data-issue="{{false}}">扫码归还</button>
+  </view>
+</view>

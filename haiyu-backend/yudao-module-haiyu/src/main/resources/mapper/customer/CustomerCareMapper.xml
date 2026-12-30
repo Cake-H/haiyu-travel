@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.customer.CustomerCareMapper">
+
+    <select id="selectReview" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM svc_order_review WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND is_deleted=0
+    </select>
+
+    <insert id="insertReview" useGeneratedKeys="true" keyProperty="key.id">
+        INSERT INTO svc_order_review(tenant_id,order_id,customer_id,store_id,model_id,service_score,
+            vehicle_score,store_score,tags_snapshot,review_content,status)
+        SELECT tenant_id,id,customer_id,store_id,model_id,#{service},#{vehicle},#{store},JSON_ARRAY(#{tags}),#{content},1
+        FROM rent_rental_order WHERE tenant_id=#{tenant} AND id=#{orderId} AND status=7 AND is_deleted=0
+    </insert>
+
+    <update id="followUp">
+        UPDATE svc_follow_up SET staff_id=#{actor},status=2,finished_at=UTC_TIMESTAMP(3),satisfaction_score=#{score},
+          nps_score=#{nps},content=#{note} WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND store_id=#{store} AND status=1 AND is_deleted=0
+          AND (ISNULL(staff_id) OR staff_id=#{actor})
+    </update>
+
+    <insert id="insertViolation" useGeneratedKeys="true" keyProperty="key.id">
+        INSERT INTO rent_violation(tenant_id,violation_no,vehicle_id,plate_no,store_id,order_id,customer_id,
+            occurred_at,deadline_at,location_description,violation_description,evidence_file_id,fine_cent,status)
+        SELECT o.tenant_id,#{number},o.vehicle_id,v.plate_no,o.store_id,o.id,o.customer_id,#{time},#{deadline},#{location},#{note},#{photo},#{fine},2
+        FROM rent_rental_order o JOIN fleet_vehicle v ON v.tenant_id=o.tenant_id AND v.id=o.vehicle_id AND v.is_deleted=0
+        WHERE o.tenant_id=#{tenant} AND o.id=#{orderId} AND o.is_deleted=0 AND #{time} BETWEEN o.actual_pickup_at AND COALESCE(o.actual_return_at,UTC_TIMESTAMP(3))
+    </insert>
+
+    <select id="selectViolations" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.customer.CustomerCareMapper$Penalty" useCache="false" flushCache="true">
+        SELECT violation_no,occurred_at,deadline_at,location_description,violation_description,
+               fine_cent,deduct_cent,status FROM rent_violation
+        WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND customer_id=#{customer} AND is_deleted=0 ORDER BY occurred_at DESC
+    </select>
+
+    <insert id="insertTicket" useGeneratedKeys="true" keyProperty="key.id">
+        INSERT INTO svc_ticket(tenant_id,ticket_no,customer_id,store_id,order_id,ticket_type,source_type,
+            priority,subject,description,deadline_at)
+        VALUES(#{tenant},#{number},#{customer},#{store},#{orderId},#{type},#{source},#{type},#{subject},#{text},DATE_ADD(UTC_TIMESTAMP(3),INTERVAL #{minutes} MINUTE))
+    </insert>
+
+    <select id="selectTickets" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.customer.CustomerCareMapper$TicketRow" useCache="false" flushCache="true">
+        SELECT t.id,t.ticket_no,t.subject,t.description,t.ticket_type,t.status,
+               t.deadline_at IS NOT NULL AND t.deadline_at&lt;UTC_TIMESTAMP(3) AND t.status&lt;&gt;4,t.assignee_staff_id,o.order_no
+        FROM svc_ticket t LEFT JOIN rent_rental_order o ON o.tenant_id=t.tenant_id AND o.id=t.order_id
+          AND o.store_id=t.store_id AND o.customer_id=t.customer_id AND o.is_deleted=0
+        WHERE t.tenant_id=#{tenant} AND t.is_deleted=0 AND (ISNULL(#{ticket}) OR t.id=#{ticket})
+          AND ((ISNULL(#{store}) AND EXISTS(SELECT 1 FROM cust_customer c WHERE c.tenant_id=t.tenant_id
+            AND c.id=t.customer_id AND c.member_user_id=#{member} AND c.is_deleted=0))
+            OR (t.store_id=#{store} AND (#{dispatch}=1 OR t.assignee_staff_id=#{staff})))
+        ORDER BY t.status=4,t.deadline_at,t.id DESC LIMIT 100
+        <if test="ticket != null">FOR UPDATE</if>
+    </select>
+
+    <select id="selectHistory" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.customer.CustomerCareMapper$Log" useCache="false" flushCache="true">
+        SELECT actor_type,action_type,content,gmt_create FROM svc_ticket_log
+        WHERE tenant_id=#{tenant} AND ticket_id=#{ticket} AND is_deleted=0 ORDER BY id
+    </select>
+
+    <update id="updateTicket">
+        UPDATE svc_ticket
+        SET status=#{status}, assignee_staff_id=#{assignee}, gmt_modified=UTC_TIMESTAMP(3)
+        <if test="status == 4">
+            , closed_at=UTC_TIMESTAMP(3)
+        </if>
+        WHERE tenant_id=#{tenant} AND id=#{ticket} AND is_deleted=0 AND status=#{expected}
+          AND status IN (1, 2, 3)
+    </update>
+
+    <insert id="insertLog">
+        INSERT INTO svc_ticket_log(tenant_id,ticket_id,actor_id,actor_type,action_type,content)
+        VALUES(#{tenant},#{ticket},#{actor},#{actorType},#{action},#{text})
+    </insert>
+    <insert id="insertFollowUp">
+        INSERT INTO svc_follow_up(tenant_id,order_id,customer_id,store_id,plan_at)
+        SELECT tenant_id,id,customer_id,store_id,DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 1 DAY)
+        FROM rent_rental_order WHERE tenant_id=#{tenant} AND id=#{orderId} AND status=5
+          AND actual_return_at IS NOT NULL AND is_deleted=0
+    </insert>
+
+    <update id="recordDeduction">
+        UPDATE rent_violation SET status=IF(#{reverse},2,4),deduct_cent=IF(#{reverse},0,#{amount})
+        WHERE tenant_id=#{tenant} AND order_id=#{order} AND id=#{violation} AND is_deleted=0
+          AND status=IF(#{reverse},4,2) AND deduct_cent=IF(#{reverse},#{amount},0) AND fine_cent=#{amount}
+    </update>
+</mapper>

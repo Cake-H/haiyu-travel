@@ -1,0 +1,29 @@
+<view class="screen">
+  <view class="panel pass member">
+    <image class="watermark" src="/assets/icons/mark.svg"/>
+    <view class="eyebrow">HAIYU　/　会员中心</view>
+    <view class="heading clip">{{me.nickname || (busy?'正在读取账号':'海域会员')}}</view>
+    <view class="caption" wx:if="{{me}}">{{me.phone || '未绑定手机号'}}</view>
+    <button class="outline small" wx:elif="{{!busy}}" bindtap="login">登录 / 注册</button>
+    <view class="gold space" wx:if="{{me && level}}">{{level.name}}　·　{{point}} 积分</view>
+  </view>
+  <view class="error" wx:if="{{error}}" bindtap="refresh">{{error}} · 点击重试</view>
+  <view class="panel shortcuts">
+    <view class="shortcut tap" bindtap="orders"><image class="icon" src="/assets/icons/order.svg"/>我的订单</view>
+    <view class="shortcut tap" bindtap="benefits"><image class="icon" src="/assets/icons/coupon.svg"/>优惠券中心</view>
+    <view class="shortcut tap" bindtap="notices"><image class="icon" src="/assets/icons/bell.svg"/>消息中心</view>
+    <view class="shortcut tap" bindtap="tickets"><image class="icon" src="/assets/icons/support.svg"/>客服与救援</view>
+  </view>
+  <view class="panel account">
+    <view class="line" bindtap="verify"><image class="icon" src="/assets/icons/card.svg"/><view class="flex">实名与驾照</view><view class="caption">{{me.qualified?'已核验':'上传证件'}}</view><view class="arrow"></view></view>
+    <view class="line" wx:if="{{me && me.branches.length}}" bindtap="work"><image class="icon" src="/assets/icons/store.svg"/><view class="flex">店铺管理</view><text class="tag">{{me.branches.length}} 家门店</text><view class="arrow"></view></view>
+  </view>
+  <view class="panel" wx:if="{{me}}">
+    <view class="row tap" bindtap="benefits"><view class="title flex">我的优惠券</view><view class="caption">全部记录</view><view class="arrow"></view></view>
+    <view class="row voucher" bindtap="benefits" wx:for="{{coupons}}" wx:key="id">
+      <image class="icon" src="/assets/icons/coupon.svg"/><text class="flex">{{item.name}}</text><text class="gold">未使用</text>
+    </view>
+    <view wx:if="{{!coupons.length && !busy}}" class="caption space">暂无未使用的优惠券</view>
+  </view>
+  <button wx:if="{{me}}" class="outline logout" bindtap="logout">退出登录</button>
+</view>

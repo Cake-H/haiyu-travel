@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.FleetOperationMapper">
+
+    <select id="lockVehicle" resultType="java.lang.Integer" useCache="false" flushCache="true">
+        SELECT status FROM fleet_vehicle WHERE tenant_id=#{tenant} AND store_id=#{store} AND id=#{vehicle} AND is_deleted=0 FOR UPDATE
+    </select>
+
+    <select id="countVehicle" resultType="int" useCache="false" flushCache="true">
+        SELECT COUNT(*) FROM fleet_vehicle WHERE tenant_id=#{tenant} AND store_id=#{store} AND id=#{vehicle} AND is_deleted=0
+    </select>
+
+    <select id="selectFaults" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.FleetOperationMapper$Fault" useCache="false" flushCache="true">
+        SELECT id,fault_code,status,description,is_service_suspended,
+            COALESCE(TIMESTAMPDIFF(MINUTE,suspended_at,COALESCE(resumed_at,UTC_TIMESTAMP(3))),0)
+        FROM fleet_fault_order WHERE tenant_id=#{tenant} AND store_id=#{store} AND vehicle_id=#{vehicle} AND is_deleted=0
+        ORDER BY id DESC LIMIT 30
+    </select>
+
+    <update id="maintain">
+        UPDATE fleet_fault_order SET assignee_staff_id=#{employee},status=IF(status=1,2,3)
+        WHERE tenant_id=#{tenant} AND store_id=#{store} AND vehicle_id=#{vehicle} AND id=#{fault} AND is_deleted=0
+          AND (status=1 OR (status=2 AND is_service_suspended=0 AND (assignee_staff_id=#{employee} OR #{dispatcher}=1)))
+    </update>
+
+    <select id="selectInspection" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM fleet_inspection WHERE tenant_id=#{tenant} AND mobile_request_digest=UNHEX(SHA2(#{digest},256)) AND is_deleted=0
+    </select>
+
+    <select id="lockInspection" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM fleet_inspection WHERE tenant_id=#{tenant} AND store_id=#{store} AND vehicle_id=#{vehicle}
+          AND status IN (1,2) AND is_deleted=0 FOR UPDATE
+    </select>
+
+    <update id="completeInspection">
+        UPDATE fleet_inspection SET status=3,staff_id=#{actor},finished_at=UTC_TIMESTAMP(3),
+          checklist=JSON_OBJECT('clean',1,'energy',1,'safe',1,'materials',#{notes}),
+          mobile_request_digest=UNHEX(SHA2(#{digest},256)) WHERE tenant_id=#{tenant} AND id=#{inspection}
+    </update>
+
+    <select id="selectFault" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM fleet_fault_order WHERE tenant_id=#{tenant} AND mobile_request_digest=UNHEX(SHA2(#{digest},256)) AND is_deleted=0
+    </select>
+
+    <insert id="insertFault" useGeneratedKeys="true" keyProperty="key.id">
+        INSERT INTO fleet_fault_order(tenant_id,vehicle_id,store_id,staff_id,fault_code,severity,description,
+            is_service_suspended,suspended_at,mobile_request_digest)
+        VALUES(#{tenant},#{vehicle},#{store},#{actor},#{category},#{severity},#{notes},#{suspend},IF(#{suspend},UTC_TIMESTAMP(3),NULL),UNHEX(SHA2(#{digest},256)))
+    </insert>
+
+    <update id="moveVehicle">
+        UPDATE fleet_vehicle SET status=#{after} WHERE tenant_id=#{tenant} AND store_id=#{store} AND id=#{vehicle} AND status=#{before}
+    </update>
+
+    <insert id="insertVehicleLog">
+        INSERT INTO fleet_vehicle_status_log(tenant_id,vehicle_id,store_id,staff_id,from_status,to_status,
+            reason,source_type,source_id) VALUES(#{tenant},#{vehicle},#{store},#{actor},#{before},#{after},#{reason},#{source},#{sourceId})
+    </insert>
+
+    <insert id="insertBlock" useGeneratedKeys="true" keyProperty="key.id">
+        INSERT INTO rent_stock_block(tenant_id,vehicle_id,store_id,block_type,source_id,start_date,end_date)
+        VALUES(#{tenant},#{vehicle},#{store},#{type},#{source},#{day},'9999-12-31')
+    </insert>
+
+    <update id="blockStock">
+        UPDATE rent_stock_calendar SET stock_status=4,block_id=#{blockId} WHERE tenant_id=#{tenant} AND store_id=#{store}
+          AND vehicle_id=#{vehicle} AND stock_date&gt;=#{day} AND stock_status=1 AND is_deleted=0
+    </update>
+
+    <update id="releaseStock">
+        UPDATE rent_stock_calendar c JOIN rent_stock_block b ON b.tenant_id=c.tenant_id AND b.id=c.block_id
+        SET c.block_id=NULL,c.stock_status=1 WHERE b.tenant_id=#{tenant} AND b.vehicle_id=#{vehicle} AND b.block_type=#{type}
+          AND b.source_id=#{source} AND c.is_deleted=0 AND c.store_id=b.store_id AND c.stock_status=4 AND c.vehicle_id=b.vehicle_id AND ISNULL(b.released_at)
+    </update>
+
+    <update id="closeBlock">
+        UPDATE rent_stock_block SET released_at=UTC_TIMESTAMP(3)
+        WHERE tenant_id=#{tenant} AND vehicle_id=#{vehicle} AND block_type=#{type} AND source_id=#{source} AND ISNULL(released_at)
+    </update>
+
+    <select id="lockRepair" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM fleet_fault_order WHERE tenant_id=#{tenant} AND store_id=#{store} AND vehicle_id=#{vehicle}
+          AND is_service_suspended=1 AND status IN (1,2) AND is_deleted=0 FOR UPDATE
+    </select>
+
+    <update id="finishRepair">
+        UPDATE fleet_fault_order SET status=3,resumed_at=UTC_TIMESTAMP(3),assignee_staff_id=#{employee}
+        WHERE tenant_id=#{tenant} AND id=#{fault}
+    </update>
+
+    <select id="selectPendingInspection" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM fleet_inspection WHERE tenant_id=#{tenant} AND vehicle_id=#{vehicle} AND status IN (1,2) AND is_deleted=0
+    </select>
+
+    <select id="lockKey" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM fleet_vehicle_key WHERE tenant_id=#{tenant} AND vehicle_id=#{vehicle} AND key_code=#{code}
+          AND status=#{status} AND is_deleted=0 FOR UPDATE
+    </select>
+
+    <insert id="insertUsage">
+        INSERT INTO fleet_key_usage(tenant_id,key_id,store_id,staff_id,issued_at,deposit_cent)
+        VALUES(#{tenant},#{keyId},#{store},#{actor},UTC_TIMESTAMP(3),#{deposit})
+    </insert>
+
+    <update id="returnKey">
+        UPDATE fleet_key_usage SET returned_at=UTC_TIMESTAMP(3),returned_by_staff_id=#{actor},status=2
+        WHERE tenant_id=#{tenant} AND active_key_id=#{keyId} AND store_id=#{store} AND (staff_id=#{actor} OR #{dispatcher}=1)
+    </update>
+
+    <update id="updateKey">
+        UPDATE fleet_vehicle_key SET status=#{status} WHERE tenant_id=#{tenant} AND id=#{keyId}
+    </update>
+
+    <select id="selectPending" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.FleetOperationMapper$Transfer" useCache="false" flushCache="true">
+        SELECT t.id,t.vehicle_id,v.plate_no,t.from_store_id,t.to_store_id,t.status,t.reason,
+               t.plan_start_at,t.plan_end_at FROM fleet_transfer t JOIN fleet_vehicle v
+          ON t.tenant_id=v.tenant_id AND t.vehicle_id=v.id
+        WHERE t.tenant_id=#{tenant} AND (t.from_store_id=#{store} OR t.to_store_id=#{store}) AND t.status IN (1,2,3)
+          AND t.is_deleted=0 ORDER BY t.plan_start_at LIMIT 100
+    </select>
+
+    <select id="lockTransfers" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM fleet_transfer WHERE tenant_id=#{tenant} AND vehicle_id=#{vehicle} AND status IN (1,2,3)
+          AND is_deleted=0 FOR UPDATE
+    </select>
+
+    <insert id="insertTransfer">
+        INSERT INTO fleet_transfer(tenant_id,transfer_no,vehicle_id,from_store_id,to_store_id,applicant_staff_id,
+            plan_start_at,plan_end_at,reason)
+        SELECT tenant_id,#{number},#{vehicle},#{store},#{destination},#{actor},#{start},#{end},#{reason} FROM org_store WHERE tenant_id=#{tenant} AND id=#{destination} AND status=1 AND is_deleted=0
+    </insert>
+
+    <select id="lockTransfer" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.FleetOperationMapper$TransferRow" useCache="false" flushCache="true">
+        SELECT vehicle_id,from_store_id,to_store_id,applicant_staff_id,status FROM fleet_transfer
+        WHERE tenant_id=#{tenant} AND id=#{transfer} AND is_deleted=0 FOR UPDATE
+    </select>
+
+    <update id="reviewTransfer">
+        UPDATE fleet_transfer SET status=#{next},approver_staff_id=#{actor} WHERE tenant_id=#{tenant} AND id=#{transfer} AND status=1 AND is_deleted=0
+    </update>
+
+    <select id="lockOccupied" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT c.id FROM rent_stock_calendar c WHERE c.tenant_id=#{tenant} AND c.vehicle_id=#{vehicle}
+          AND c.stock_date&gt;=#{day} AND c.stock_status&lt;&gt;1 AND c.is_deleted=0
+          AND NOT (c.stock_status=3 AND EXISTS (
+              SELECT 1 FROM rent_rental_order o WHERE o.tenant_id=c.tenant_id AND o.id=c.order_id
+                AND o.vehicle_id=c.vehicle_id AND o.store_id=c.store_id AND o.is_deleted=0
+                AND o.status IN (5,6,7) AND o.actual_return_at IS NOT NULL))
+        ORDER BY c.stock_date FOR UPDATE
+    </select>
+
+    <select id="lockIssuedKeys" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM fleet_vehicle_key WHERE tenant_id=#{tenant} AND vehicle_id=#{vehicle} AND status=2 AND is_deleted=0
+    </select>
+
+    <update id="depart">
+        UPDATE fleet_transfer SET status=3,departed_at=UTC_TIMESTAMP(3) WHERE tenant_id=#{tenant} AND id=#{transfer} AND status=2 AND is_deleted=0
+    </update>
+
+    <update id="updateStore">
+        UPDATE fleet_vehicle SET store_id=#{destination}
+        WHERE tenant_id=#{tenant} AND id=#{vehicle} AND store_id=#{source} AND status=1 AND is_deleted=0
+          AND EXISTS (SELECT 1 FROM org_store s WHERE s.tenant_id=#{tenant} AND s.id=#{destination}
+                      AND s.status=1 AND s.is_deleted=0)
+    </update>
+
+    <update id="transferStock">
+        UPDATE rent_stock_calendar SET store_id=#{destination} WHERE tenant_id=#{tenant} AND vehicle_id=#{vehicle} AND store_id=#{store}
+          AND stock_date&gt;=#{day} AND stock_status=1 AND is_deleted=0
+    </update>
+
+    <insert id="initializeDestinationStock">
+        INSERT INTO rent_stock_calendar(tenant_id,store_id,model_id,vehicle_id,stock_date)
+        SELECT p.tenant_id,p.store_id,p.model_id,v.id,p.price_date
+        FROM fleet_vehicle v
+        JOIN rent_price_calendar p ON p.tenant_id=v.tenant_id AND p.store_id=v.store_id AND p.model_id=v.model_id
+        WHERE v.tenant_id=#{tenant} AND v.store_id=#{destination} AND v.id=#{vehicle} AND v.is_deleted=0
+          AND p.price_date&gt;=#{day} AND p.is_deleted=0
+        ON DUPLICATE KEY UPDATE id=id
+    </insert>
+
+    <update id="receive">
+        UPDATE fleet_transfer SET status=4,received_at=UTC_TIMESTAMP(3),receiver_staff_id=#{actor}
+        WHERE tenant_id=#{tenant} AND id=#{transfer} AND status=3 AND is_deleted=0
+    </update>
+
+    <select id="lockActiveBookings" resultType="long" useCache="false" flushCache="true">
+        SELECT c.id FROM rent_stock_calendar c
+        WHERE c.tenant_id=#{tenant} AND c.vehicle_id=#{vehicle} AND c.is_deleted=0
+          AND (c.stock_status=2 OR (c.stock_status=3 AND NOT EXISTS (
+              SELECT 1 FROM rent_rental_order o WHERE o.tenant_id=c.tenant_id AND o.id=c.order_id
+                AND o.vehicle_id=c.vehicle_id AND o.store_id=c.store_id AND o.is_deleted=0
+                AND o.status IN (5,6,7) AND o.actual_return_at IS NOT NULL)))
+        ORDER BY c.stock_date FOR UPDATE
+    </select>
+    <update id="updateVehicle">
+        UPDATE fleet_vehicle SET status=#{after},mileage_km=#{mileage} WHERE tenant_id=#{tenant} AND store_id=#{store} AND id=#{vehicle}
+          AND status=#{before} AND mileage_km&lt;=#{mileage} AND is_deleted=0
+    </update>
+    <insert id="insertInspection">
+        INSERT INTO fleet_inspection(tenant_id,vehicle_id,store_id,order_id,plan_at)
+        VALUES(#{tenant},#{vehicle},#{store},#{orderId},UTC_TIMESTAMP(3))
+    </insert>
+
+    <select id="selectStoreZone" resultType="string">
+        SELECT time_zone FROM org_store WHERE tenant_id=#{tenant} AND id=#{store} AND is_deleted=0
+    </select>
+
+    <select id="lockFreeStock" resultType="long" useCache="false" flushCache="true">
+        SELECT id FROM rent_stock_calendar WHERE tenant_id=#{tenant} AND store_id=#{store}
+          AND vehicle_id=#{vehicle} AND stock_date>=#{day} AND stock_status=1 AND is_deleted=0
+        ORDER BY stock_date FOR UPDATE
+    </select>
+
+</mapper>

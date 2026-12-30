@@ -1,0 +1,5 @@
+# 会员微信登录与支付统一由企业第三方接入页配置。此处只放部署级参数。
+haiyu:
+  provider:
+    key-file: ${HAIYU_PROVIDER_KEY_FILE:}
+    notify-base: ${HAIYU_PROVIDER_NOTIFY_BASE:}

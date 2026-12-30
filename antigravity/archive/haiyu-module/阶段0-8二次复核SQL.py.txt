@@ -1,0 +1,101 @@
+"""从后端根目录运行。仅在项目助手创建的临时 MySQL 执行独立验收 SQL。"""
+import runpy
+import subprocess
+import tempfile
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+helper = runpy.run_path('yudao-module-haiyu-mini/scripts/test_mysql.py')
+root = Path('yudao-module-haiyu/src/main/resources/mapper')
+
+
+def sql(name, statement, **params):
+    doc = ET.parse(next(root.rglob(name+'.xml')))
+    item = doc.find(f"*[@id='{statement}']")
+    assert not list(item)
+    text = item.text
+    for key, value in params.items():
+        text = text.replace('#{' + key + '}', str(value))
+    assert '#{' not in text
+    return text
+
+
+def verify(args, env):
+    helper['prepare'](args, env)
+
+    def run(query):
+        return subprocess.check_output(['mysql', *args, '-BN', 'haiyu_dev'],
+                                       input=query.encode(), env=env).decode().splitlines()
+
+    run("""INSERT INTO cust_customer(id,tenant_id,home_store_id,customer_no,member_user_id)
+           VALUES (80001,88,1,'AUDIT',801);
+           INSERT INTO rent_rental_order(id,tenant_id,order_no,customer_id,store_id,return_store_id,
+                   model_id,vehicle_id,origin_type,pickup_type,return_type,rent_start_at,rent_end_at,
+                   pay_expire_at,payable_cent,deposit_cent,currency_code,quote_id)
+           WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM seq WHERE n<102)
+           SELECT n,88,CONCAT('A',n),80001,1,1,1,n,1,1,1,'2030-01-01','2030-01-02',
+                   IF(n=102,UTC_TIMESTAMP()+INTERVAL 1 HOUR,'2020-01-01'),200,0,
+                   IF(n=102,'USD','CNY'),n FROM seq""")
+    bill = run(sql('RentalPaymentMapper', 'lockRent', tenant=88, number="'A102'", member=801))
+    print('lockRent', bill)
+    if bill:
+        run(sql('RentalPaymentMapper','insertPayment',tenant=88, number="'AUDIT'", orderId=102,
+                store=1,provider=2,amount=200,deadline="'2030-01-01'",payId=700,revision='NULL',change='NULL'))
+        print('currencies', run('SELECT o.currency_code,p.currency_code FROM rent_rental_order o '
+                                'JOIN fin_payment p ON p.order_id=o.id AND p.tenant_id=o.tenant_id WHERE o.id=102'))
+    due = sql('RentalExpiryMapper','selectExpired', tenant=88)
+    runs = [[int(line.split()[0]) for line in run(due)] for _ in range(3)]
+    print('expiry (unchanged after rollback)', [(len(ids),min(ids),max(ids),101 in ids) for ids in runs])
+    print('eligible',run('SELECT COUNT(*) FROM rent_rental_order WHERE tenant_id=88 AND pay_expire_at<UTC_TIMESTAMP()'))
+    print('control after first 100 clear',run('UPDATE rent_rental_order SET status=8 WHERE tenant_id=88 AND id<=100;'+due))
+
+    run("UPDATE rent_rental_order SET is_deleted=1 WHERE id=101 AND tenant_id=88")
+    print('deleted order web',run(sql('RentalBookingMapper','lockExisting',tenant=88,quote=101)))
+    print('deleted order mini',run(sql('RentalReservationMapper','selectNumbers',tenant=88,quote=101,customer=80001)))
+
+
+    # 独立验收，模拟门店读取后被另一连接改绑。仅验证最终 SQL 条件。
+    run("""INSERT INTO org_store(id,tenant_id,org_id,store_code,store_name,city_code,address,latitude,longitude)
+           VALUES (1,88,10,'S1','S1','110000','A',1,1);
+           INSERT INTO fin_refund(id,tenant_id,refund_no,payment_id,order_id,store_id,provider_account_id,refund_cent,reason,status)
+           VALUES (80001,88,'R1',1,1,1,9,200,'test',2)""")
+    fields = dict(status=3,payRefundId='NULL',providerRef='NULL',refundedAt='NULL',nextRetryAt='NULL',
+                  tenantId=88,id=80001,storeId=1,paymentId=1,orderId=1,refundCent=200,
+                  refundNo="'R1'",providerAccountId=9,currencyCode="'CNY'")
+    change = sql('RentalRefundMapper','updateIntent',expected=2,**{'r.'+k:v for k,v in fields.items()})
+    with subprocess.Popen(['mysql',*args,'-BN','--unbuffered','haiyu_dev'],env=env,
+                          stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True) as a:
+        def query(statement):
+            a.stdin.write(statement+";\n")
+            a.stdin.flush()
+            result=a.stdout.readline().strip()
+            assert result
+            return result
+        read="SELECT org_id FROM org_store WHERE tenant_id=88 AND id=1 AND is_deleted=0"
+        before=query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED; BEGIN; '+read)
+        assert run('SET innodb_lock_wait_timeout=2; UPDATE org_store SET org_id=20 WHERE id=1 AND tenant_id=88; SELECT ROW_COUNT()')==['1']
+        affected=query('SELECT id INTO @rid FROM fin_refund WHERE tenant_id=88 AND id=80001 FOR UPDATE; '+change+'; SELECT ROW_COUNT()')
+        after=query(read)
+        print('F3 before,after,affected',before,after,affected)
+        assert query('ROLLBACK; SELECT status FROM fin_refund WHERE id=80001')=='2'
+        a.stdin.close()
+    # 模拟仅含表头的账单，按原 XML 结束批次后补入同日已成功支付分录。
+    recon='ReconciliationMapper'
+    batch=dict(tenant=88,account=9,day="'2020-01-01'",type=1)
+    ledger=sql(recon,'selectLedger',tenant=88,account=9,start="'2020-01-01'",end="'2020-01-02'")
+    assert not run(ledger)
+    bid=run(sql(recon,'insertBatch',**batch,file=99)+'; SELECT LAST_INSERT_ID()')[0]
+    run(sql(recon,'finish',tenant=88,batch=bid,count=0,errors=0))
+    run(sql('RentalPaymentMapper','insertPayment',tenant=88,number="'LATE'",orderId=1,
+            store=1,provider=9,amount=200,deadline="'2020-01-02'",payId=701,revision='NULL',change='NULL')+"""
+        ; SET @pid=LAST_INSERT_ID();
+        UPDATE fin_payment SET paid_at='2020-01-01 12:00',provider_trade_no='LATE',status=3 WHERE id=@pid;
+        INSERT INTO fin_payment_item(tenant_id,payment_id,line_no,account_type,amount_cent) VALUES(88,@pid,1,1,200);
+        INSERT INTO fin_fund_ledger(tenant_id,ledger_no,store_id,order_id,provider_account_id,source_type,source_id,
+        source_line_no,account_type,direction,amount_cent,booked_at)
+        VALUES(88,'LED',1,1,9,1,@pid,1,1,1,200,'2020-01-01 12:00')""")
+    print('F6 ledger',run(ledger),'existing',run(sql(recon,'existing',**batch)),
+          'status,mismatches',run('SELECT status,mismatch_count FROM fin_recon_batch WHERE id='+bid))
+
+with tempfile.TemporaryDirectory(prefix='haiyu-phase08-') as path:
+    helper['run'](path, verify)

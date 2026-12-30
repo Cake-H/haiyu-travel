@@ -1,0 +1,10 @@
+<view class="screen">
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{busy}}" class="note">正在处理，请稍候…</view>
+
+  <view class="panel" wx:for="{{items}}" wx:key="id" data-index="{{index}}" bindtap="read">
+    <view class="row title">{{item.title}}<text class="gold">{{item.read?'已读':'未读'}}</text></view>
+    <view class="note clip space">{{item.content}}</view><view class="caption">{{item.time}} UTC</view>
+  </view>
+  <view wx:if="{{!busy && !items.length}}" class="empty">暂无新消息</view>
+</view>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.OrderAccessMapper">
+
+    <sql id="visibleOrder">
+        SELECT o.tenant_id, o.id, o.customer_id, o.store_id, o.vehicle_id, o.status,
+               o.current_revision_no, o.payable_cent, o.deposit_cent, o.quote_id
+        FROM rent_rental_order o
+        WHERE o.tenant_id = #{tenant} AND o.order_no = #{number} AND o.is_deleted = 0
+          AND EXISTS (SELECT 1 FROM org_store s WHERE s.tenant_id = o.tenant_id AND s.id = o.store_id AND s.is_deleted = 0)
+          AND EXISTS (SELECT 1 FROM fleet_car_model m WHERE m.tenant_id = o.tenant_id AND m.id = o.model_id AND m.is_deleted = 0)
+        <choose>
+            <when test="store == null">
+                AND EXISTS (SELECT 1 FROM cust_customer c WHERE c.tenant_id = o.tenant_id AND c.id = o.customer_id
+                            AND c.member_user_id = #{member} AND c.is_deleted = 0)
+            </when>
+            <otherwise>
+                AND o.store_id = #{store}
+                <if test="staff != null">
+                    AND EXISTS (SELECT 1 FROM rent_fulfillment_task t
+                                WHERE t.tenant_id = o.tenant_id AND t.order_id = o.id AND t.store_id = o.store_id
+                                  AND t.assignee_staff_id = #{staff} AND t.status IN (2,3,4) AND t.is_deleted = 0)
+                </if>
+            </otherwise>
+        </choose>
+    </sql>
+
+    <select id="lockVisible" useCache="false" flushCache="true" resultType="cn.iocoder.yudao.module.haiyu.api.rental.OrderAccessApi$LockedOrder">
+        <include refid="visibleOrder"/>
+        FOR UPDATE
+    </select>
+
+    <select id="selectVisible" useCache="false" flushCache="true" resultType="cn.iocoder.yudao.module.haiyu.api.rental.OrderAccessApi$LockedOrder">
+        <include refid="visibleOrder"/>
+    </select>
+
+    <select id="selectHistory" resultType="cn.iocoder.yudao.module.haiyu.api.rental.OrderAccessApi$Change" useCache="false" flushCache="true">
+        SELECT from_revision_no,JSON_UNQUOTE(JSON_EXTRACT(c.change_snapshot,'$.total')) AS total_cent,amount_diff_cent,penalty_cent,status,
+               JSON_UNQUOTE(JSON_EXTRACT(c.change_snapshot,'$.action')) AS change_action,EXISTS(SELECT 1 FROM fin_payment p WHERE p.tenant_id=c.tenant_id
+                 AND p.order_id=c.order_id AND p.change_id=c.id AND p.status=3 AND p.is_deleted=0)
+               ,c.change_no,(SELECT cr.state FROM sys_channel_receipt cr WHERE cr.tenant_id=c.tenant_id
+                 AND cr.job_key=CONCAT('change:',c.id))
+        FROM rent_order_change c
+        WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND is_deleted=0 ORDER BY id DESC LIMIT 20
+    </select>
+</mapper>

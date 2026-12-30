@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.integration.MiniRequestMapper">
+    <select id="lockActive" resultType="long">
+        SELECT id FROM sys_mini_request
+        WHERE tenant_id = #{tenant} AND customer_id = #{customer} AND service_type = #{type}
+          AND entity_id = #{entity} AND status IN (1, 2, 3) AND is_deleted = 0 FOR UPDATE
+    </select>
+    <sql id="activeAccount">
+        FROM sys_provider_account a JOIN sys_provider_grant g
+          ON g.tenant_id = a.tenant_id AND g.provider_code = a.provider_code
+        WHERE a.tenant_id = #{tenant} AND a.service_type = #{type}
+          AND a.is_enabled = 1 AND a.is_deleted = 0 AND g.is_enabled = 1
+    </sql>
+    <select id="lockBindings" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.integration.MiniRequestMapper$Binding">
+        SELECT a.id, a.secret_ref <include refid="activeAccount"/>
+          AND a.secret_ref IS NOT NULL FOR UPDATE
+    </select>
+    <select id="authorized" resultType="boolean">
+        SELECT COUNT(*) = 1 <include refid="activeAccount"/> AND a.id = #{account}
+    </select>
+    <select id="lockRequest" resultType="cn.iocoder.yudao.module.haiyu.api.integration.MiniRequestApi$Work">
+        SELECT tenant_id, customer_id, entity_id, request_no, service_type, status, payload_cipher, result_cipher,
+               provider_account_id
+        FROM sys_mini_request
+        WHERE tenant_id = #{tenant} AND request_no = #{number} AND is_deleted = 0 FOR UPDATE
+    </select>
+    <select id="selectRequest" resultType="cn.iocoder.yudao.module.haiyu.api.integration.MiniRequestApi$Work">
+        SELECT tenant_id, customer_id, entity_id, request_no, service_type, status, payload_cipher, result_cipher,
+               provider_account_id
+        FROM sys_mini_request
+        WHERE tenant_id = #{tenant} AND request_no = #{number} AND is_deleted = 0
+    </select>
+</mapper>

@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.RentalSettlementMapper">
+
+    <select id="selectEvidence" resultType="cn.iocoder.yudao.module.haiyu.api.finance.RentalSettlementApi$Evidence" useCache="false" flushCache="true">
+        SELECT handover_no,handover_type,CAST(mileage_km AS CHAR),COALESCE(fuel_percent,battery_percent,0),
+               CAST(customer_confirmed_at AS CHAR),status FROM rent_handover
+        WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND is_deleted=0 ORDER BY id
+    </select>
+
+    <select id="selectDeposits" resultType="cn.iocoder.yudao.module.haiyu.api.finance.RentalSettlementApi$Deposit" useCache="false" flushCache="true">
+        SELECT deposit_type,amount_cent,status FROM fin_deposit
+        WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND is_deleted=0 ORDER BY deposit_type
+    </select>
+
+    <select id="selectCharges" resultType="cn.iocoder.yudao.module.haiyu.api.finance.RentalSettlementApi$Action" useCache="false" flushCache="true">
+        SELECT a.id,a.amount_cent,a.status,IF(a.source_kind=2,'违章','异常事件'),EXISTS(SELECT 1 FROM fin_deposit_dispute d
+               WHERE d.tenant_id=a.tenant_id AND d.deposit_action_id=a.id AND d.is_deleted=0)
+        FROM fin_deposit_action a JOIN fin_deposit f ON f.tenant_id=a.tenant_id AND f.id=a.deposit_id
+        WHERE a.tenant_id=#{tenant} AND f.order_id=#{orderId} AND a.action_type=4 AND a.is_deleted=0 AND f.is_deleted=0 ORDER BY a.id
+    </select>
+
+    <select id="selectRefunds" resultType="cn.iocoder.yudao.module.haiyu.api.finance.RentalSettlementApi$Deposit" useCache="false" flushCache="true">
+        SELECT 0 AS deposit_type,refund_cent,status FROM fin_refund WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND is_deleted=0 ORDER BY id
+    </select>
+
+    <select id="selectCurrent" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.finance.RentalSettlementMapper$Current" useCache="false" flushCache="true">
+        SELECT s.status,r.id,r.order_revision_no,r.amount_snapshot,r.revision_no,
+               r.rent_cent,r.paid_cent,r.receivable_cent,r.difference_cent
+        FROM fin_settlement s LEFT JOIN fin_settlement_revision r
+          ON r.tenant_id=s.tenant_id AND r.settlement_id=s.id AND r.revision_no=s.current_revision_no AND r.is_deleted=0 AND r.currency_code='CNY'
+        WHERE s.tenant_id=#{tenant} AND s.order_id=#{orderId} AND s.is_deleted=0 AND s.store_id=#{store}
+    </select>
+
+    <select id="countOpen" resultType="int" useCache="false" flushCache="true">
+        SELECT COUNT(*) FROM rent_incident WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND status IN (1,2) AND is_deleted=0
+    </select>
+
+    <select id="selectRates" resultType="java.lang.String" useCache="false" flushCache="true">
+        SELECT JSON_SET(config_value,'$.configId',id,'$.version',version_no) FROM sys_config WHERE tenant_id=#{tenant} AND store_id IN (0,#{store})
+          AND config_key='order.return_rates' AND is_deleted=0 ORDER BY store_id DESC LIMIT 1
+    </select>
+
+    <select id="selectHours" resultType="java.lang.Integer" useCache="false" flushCache="true">
+        SELECT GREATEST(0,CEIL(TIMESTAMPDIFF(SECOND,rent_end_at,actual_return_at)/3600))
+        FROM rent_rental_order WHERE tenant_id=#{tenant} AND id=#{orderId} AND is_deleted=0
+    </select>
+
+    <select id="selectDamage" resultType="long" useCache="false" flushCache="true">
+        SELECT COALESCE(SUM(charge_cent),0) FROM rent_incident i WHERE tenant_id=#{tenant} AND order_id=#{orderId}
+          AND status=3 AND is_deleted=0 AND incident_type IN (3,4,6) AND NOT EXISTS (
+            SELECT 1 FROM fin_deposit_action a WHERE a.tenant_id=i.tenant_id AND a.source_kind=1
+              AND a.source_id=i.id AND a.action_type=4 AND a.status IN (1,2,3) AND a.is_deleted=0
+              AND NOT EXISTS (SELECT 1 FROM fin_fund_ledger l JOIN fin_fund_ledger v
+                  ON v.tenant_id=l.tenant_id AND v.reversal_ledger_id=l.id AND v.source_type=5
+                  WHERE l.tenant_id=a.tenant_id AND l.source_type=3 AND l.source_id=a.id))
+    </select>
+
+    <select id="selectPaid" resultType="long" useCache="false" flushCache="true">
+        SELECT COALESCE(SUM(i.amount_cent),0) FROM fin_payment_item i JOIN fin_payment p
+          ON p.tenant_id=i.tenant_id AND p.id=i.payment_id WHERE p.tenant_id=#{tenant} AND p.order_id=#{orderId}
+          AND i.account_type IN (1,2) AND p.status=3 AND i.is_deleted=0 AND p.is_deleted=0
+    </select>
+
+    <select id="selectReturned" resultType="long" useCache="false" flushCache="true">
+        SELECT COALESCE(SUM(i.refund_cent),0) FROM fin_refund_item i
+        JOIN fin_refund r ON r.tenant_id=i.tenant_id AND r.id=i.refund_id
+        JOIN fin_payment_item p ON p.tenant_id=i.tenant_id AND p.id=i.payment_item_id AND p.payment_id=r.payment_id
+        WHERE r.tenant_id=#{tenant} AND r.order_id=#{orderId} AND r.status=4 AND p.account_type IN (1,2)
+          AND i.is_deleted=0 AND r.is_deleted=0 AND p.is_deleted=0
+    </select>
+
+    <insert id="insertBill">
+        INSERT INTO fin_settlement(tenant_id,settlement_no,order_id,store_id,current_revision_no)
+        VALUES(#{tenant},#{number},#{orderId},#{store},1)
+    </insert>
+
+    <update id="advanceRevision">
+        UPDATE fin_settlement SET current_revision_no=#{revision}
+         WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND current_revision_no=#{revision}-1 AND status=1 AND is_deleted=0
+    </update>
+
+    <insert id="insertRevision">
+        INSERT INTO fin_settlement_revision(tenant_id,settlement_id,revision_no,order_revision_no,rent_cent,
+            extra_fee_cent,receivable_cent,paid_cent,difference_cent,amount_snapshot)
+        SELECT tenant_id,id,#{amount.revision},#{version},#{amount.rent},#{extra},#{amount.due},
+               #{amount.paid},#{amount.difference},JSON_SET(#{snapshot},'$.returnRate',CAST(#{rate} AS JSON))
+        FROM fin_settlement WHERE tenant_id=#{tenant} AND order_id=#{orderId}
+          AND status=1 AND current_revision_no=#{amount.revision} AND is_deleted=0
+    </insert>
+
+    <update id="confirm">
+        UPDATE fin_settlement SET status=#{status},settled_at=IF(#{clear},UTC_TIMESTAMP(3),NULL)
+        WHERE tenant_id=#{tenant} AND order_id=#{orderId} AND current_revision_no=#{revision} AND status=1 AND is_deleted=0
+    </update>
+
+    <insert id="dispute">
+        INSERT INTO fin_deposit_dispute(tenant_id,deposit_action_id,customer_id,description) VALUES(#{tenant},#{action},#{customer},#{reason})
+    </insert>
+
+    <select id="countPending" resultType="int" useCache="false" flushCache="true">
+        SELECT COUNT(*) FROM fin_deposit_action a JOIN fin_deposit d
+           ON d.tenant_id=a.tenant_id AND d.id=a.deposit_id AND d.is_deleted=0
+         WHERE a.tenant_id=#{tenant} AND d.order_id=#{orderId} AND a.action_type=4 AND a.is_deleted=0
+           AND (a.status IN (1,2) OR EXISTS (SELECT 1 FROM fin_deposit_dispute x
+             WHERE x.tenant_id=a.tenant_id AND x.deposit_action_id=a.id AND x.status IN (1,2) AND x.is_deleted=0))
+    </select>
+
+
+    <select id="overdueOffset" resultType="long" useCache="false" flushCache="true">
+        SELECT COALESCE(SUM(a.amount_cent),0)
+        FROM fin_deposit d JOIN fin_deposit_action a ON a.tenant_id=d.tenant_id AND a.deposit_id=d.id
+        JOIN rent_incident i ON i.tenant_id=a.tenant_id AND i.id=a.source_id AND i.order_id=d.order_id
+        WHERE d.tenant_id=#{tenant} AND d.order_id=#{orderId} AND d.deposit_type=1 AND d.is_deleted=0
+          AND a.action_type=4 AND a.source_kind=1 AND a.status=3 AND a.is_deleted=0
+          AND i.incident_type=2 AND i.status=3 AND i.is_deleted=0
+          AND NOT EXISTS (SELECT 1 FROM fin_fund_ledger l JOIN fin_fund_ledger v
+              ON v.tenant_id=l.tenant_id AND v.reversal_ledger_id=l.id AND v.source_type=5
+              WHERE l.tenant_id=a.tenant_id AND l.source_type=3 AND l.source_id=a.id)
+    </select>
+
+    <select id="unresolved" resultType="int" useCache="false" flushCache="true">
+        SELECT (SELECT COUNT(*) FROM fin_payment p
+                WHERE p.tenant_id=#{tenant} AND p.order_id=#{orderId} AND p.status=3 AND p.is_deleted=0
+                  AND (p.store_id!=#{store} OR p.currency_code!='CNY' OR p.amount_cent!=(
+                      SELECT COALESCE(SUM(i.amount_cent),0) FROM fin_payment_item i
+                      WHERE i.tenant_id=p.tenant_id AND i.payment_id=p.id AND i.is_deleted=0)))
+             + (SELECT COUNT(*) FROM fin_refund r
+                WHERE r.tenant_id=#{tenant} AND r.order_id=#{orderId} AND r.status!=6 AND r.is_deleted=0
+                  AND (r.store_id!=#{store} OR r.currency_code!='CNY' OR r.refund_cent!=(
+                      SELECT COALESCE(SUM(f.refund_cent),0) FROM fin_refund_item f JOIN fin_payment_item i
+                        ON i.tenant_id=f.tenant_id AND i.id=f.payment_item_id AND i.payment_id=r.payment_id
+                      WHERE f.tenant_id=r.tenant_id AND f.refund_id=r.id AND f.is_deleted=0 AND i.is_deleted=0
+                        AND (r.status=4 OR i.account_type IN (3,4)))))
+    </select>
+</mapper>

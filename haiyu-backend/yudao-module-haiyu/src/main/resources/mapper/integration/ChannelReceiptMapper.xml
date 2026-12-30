@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.integration.ChannelReceiptMapper">
+    <sql id="owner">
+        o.tenant_id=#{tenant} AND o.order_no=#{number} AND c.member_user_id=#{member}
+        AND c.status=1 AND c.is_deleted=0 AND o.is_deleted=0 AND o.origin_type=1
+    </sql>
+    <select id="selectPendingOrder" resultType="long">
+        SELECT o.id FROM rent_rental_order o JOIN cust_customer c ON c.tenant_id=o.tenant_id AND c.id=o.customer_id
+        WHERE <include refid="owner"/> AND o.status=1 AND o.pay_expire_at>UTC_TIMESTAMP(3)
+    </select>
+    <select id="selectDelivery" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.integration.ChannelReceiptMapper$Delivery">
+        SELECT r.service_type, r.state FROM rent_rental_order o
+        JOIN cust_customer c ON c.tenant_id=o.tenant_id AND c.id=o.customer_id
+        JOIN sys_channel_receipt r ON r.tenant_id=o.tenant_id AND r.action_code='MESSAGE'
+            AND r.job_key IN (CONCAT('NOTICE:',o.order_no),CONCAT('SMS:',o.order_no))
+        WHERE <include refid="owner"/>
+    </select>
+    <update id="allowRetry">
+        UPDATE sys_channel_receipt SET state='READY'
+        WHERE tenant_id=#{tenant} AND id=#{id} AND action_code='MESSAGE'
+          AND state='REJECTED' AND message_serial IS NULL AND digest IS NULL
+    </update>
+    <insert id="recordRetry">
+        INSERT INTO sys_review_record(tenant_id,store_id,staff_id,action_code,entity_id,reason)
+        VALUES (#{tenant},0,#{staff},'RETRY_MESSAGE',#{id},#{reason})
+    </insert>
+    <select id="lockTicket" resultType="cn.iocoder.yudao.module.haiyu.api.integration.ChannelCallbackApi$Ticket">
+        SELECT service_type, account_id, version_ref, action_code, state, IFNULL(amount_cent, 0), digest, message_serial
+        FROM sys_channel_receipt WHERE tenant_id = #{tenant} AND job_key = #{key} FOR UPDATE
+    </select>
+    <update id="complete">
+        UPDATE sys_channel_receipt SET state = #{state}, digest = #{digest},
+            authorization_cipher = IF(#{state} = 'SUCCESS', NULL, authorization_cipher)
+        WHERE tenant_id = #{tenant} AND job_key = #{key} AND digest IS NULL
+    </update>
+</mapper>

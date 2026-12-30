@@ -1,0 +1,59 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/profile/index",
+    "pages/cars/index",
+    "pages/detail/index",
+    "pages/confirm/index",
+    "pages/orders/index",
+    "pages/order/index",
+    "pages/work/index",
+    "pages/handover/index",
+    "pages/fleet/index",
+    "pages/transfer/index",
+    "pages/customer/index",
+    "pages/tickets/index",
+    "pages/credentials/index",
+    "pages/benefits/index",
+    "pages/notices/index",
+    "pages/settlement/index",
+    "pages/aftercare/index",
+    "pages/contract/index",
+    "pages/invoice/index",
+    "pages/change/index",
+    "pages/login/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "海域租车",
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f4f5f7",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#696c74",
+    "selectedColor": "#926624",
+    "backgroundColor": "#ffffff",
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/profile/index",
+        "text": "个人"
+      }
+    ]
+  },
+  "permission": {
+    "scope.userLocation": {
+      "desc": "选择送车地点和查看门店位置"
+    }
+  },
+  "requiredPrivateInfos": [
+    "getLocation",
+    "chooseLocation"
+  ],
+  "sitemapLocation": "sitemap.json"
+}

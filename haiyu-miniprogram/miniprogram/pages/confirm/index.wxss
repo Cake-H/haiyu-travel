@@ -1,0 +1,20 @@
+.checkout {padding-bottom:calc(248rpx + env(safe-area-inset-bottom))}
+.preview {width:176rpx;height:112rpx;border-radius:10rpx}
+.checkout .title {font-size:31rpx}
+.route {border-top:1rpx solid #eceef1;margin-top:24rpx;padding-top:20rpx}
+.leg {position:relative;align-items:flex-start;font-weight:500}
+.leg + .leg {margin-top:20rpx}
+.leg .caption {font-weight:400}
+.label {font-size:21rpx;border-radius:50%;width:36rpx;height:36rpx;line-height:36rpx;text-align:center;background:#232731;color:#fff}
+.return {background:#f6ead1;color:#875914}
+.leg:first-child::after {content:"";border-left:1px dashed #ccc;position:absolute;top:44rpx;bottom:-14rpx;left:17rpx}
+.line input,.voucher text {text-align:right}
+.service,.consent,.consent label {display:flex;align-items:center}
+.service {gap:16rpx;color:#805923}
+.service checkbox,.consent checkbox {transform:scale(.82)}
+.checkout-bar {position:fixed;bottom:0;left:0;right:0;background:white;box-shadow:0 -6rpx 24rpx #1822340b;padding:10rpx 28rpx calc(16rpx + env(safe-area-inset-bottom))}
+.consent {font-size:25rpx;height:70rpx}
+.checkout-bar button {width:266rpx}
+.bill .caption {font-size:22rpx;margin-bottom:4rpx}
+.fee {font-size:26rpx;line-height:68rpx;color:#535965}
+switch {transform:scale(.8);transform-origin:right center}

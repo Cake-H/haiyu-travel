@@ -1,0 +1,37 @@
+<view class="screen" wx:if="{{car}}">
+  <swiper class="photo" wx:if="{{car.pictures.length}}" current="{{current}}" bindchange="slide" circular>
+    <swiper-item wx:for="{{car.pictures}}" wx:key="*this"><image src="{{item}}" mode="aspectFill" class="photo" bindtap="preview" data-src="{{item}}"/></swiper-item>
+  </swiper>
+  <scroll-view wx:if="{{car.pictures.length>1}}" scroll-x class="gallery" scroll-into-view="{{'pic'+current}}">
+    <image wx:for="{{car.pictures}}" wx:key="*this" data-index="{{index}}" id="pic{{index}}" bindtap="thumbnail" src="{{item}}" class="{{current===index?'active':''}}" mode="aspectFill"/>
+  </scroll-view>
+  <view class="panel vehicle">
+    <view class="row"><view class="heading flex">{{car.name}}</view><text class="tag">{{trip.when.days}} 天行程</text></view>
+    <view class="caption">{{car.spec}}</view>
+    <view wx:if="{{spec}}" class="note space">{{spec}}</view>
+  </view>
+  <view class="panel space" wx:for="{{scenes}}" wx:key="url" wx:for-item="scene" wx:for-index="i">
+    <view class="row title">360° 全景<text class="caption">左右拖动 · 点击标注</text></view>
+    <scroll-view scroll-x class="space">
+      <view style="width:1500rpx;height:750rpx;position:relative">
+        <image style="width:100%;height:100%" mode="scaleToFill" src="{{scene.url}}"/>
+        <button wx:for="{{scene.points}}" wx:key="index" class="primary small" data-scene="{{i}}" data-point="{{index}}"
+          bindtap="hotspot" style="position:absolute;left:{{item.x}}%;top:{{item.y}}%;transform:translate(-50%,-50%)">{{item.label}}</button>
+      </view>
+    </scroll-view>
+  </view>
+  <view class="panel">
+    <view class="row title">取还安排<text class="tag">{{trip.destination?'送车上门':'同店取还'}}</text></view>
+    <view class="schedule row"><view>{{trip.when.from}}</view><text class="gold">→</text><view>{{trip.when.to}}</view></view>
+    <view class="line" bindtap="map">{{trip.store.name}}<text class="gold">导航 ›</text></view>
+    <view class="note">{{trip.store.address}}　{{trip.store.guide}}</view>
+    <view wx:if="{{trip.destination}}" class="line">送至 {{trip.destination.address}}</view>
+    <view class="line gold" wx:if="{{trip.store.phone}}" bindtap="call">联系门店<text>{{trip.store.phone}}</text></view>
+  </view>
+  <view class="panel">
+    <view class="title">预订须知</view>
+    <view class="line">押金合计<text class="gold">{{car.depositText}}</text></view>
+    <view class="note">请确认实名和驾照有效期覆盖租期，准驾车型符合要求。服务与保障以门店租赁合同为准。</view>
+  </view>
+  <view class="dock"><view><view class="price">{{car.dailyText}}</view><view class="caption">优惠前日均租金</view></view><button class="primary" bindtap="book">查看费用并预订</button></view>
+</view>

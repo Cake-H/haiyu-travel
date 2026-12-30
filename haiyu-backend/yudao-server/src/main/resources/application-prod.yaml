@@ -1,0 +1,104 @@
+# 生产环境配置：全部敏感凭据从操作系统环境变量或根目录 .env 读取，不提供弱默认值（缺失即启动失败）。
+# 启动示例：java -jar yudao-server.jar --spring.profiles.active=prod,haiyu-ops
+server:
+  port: ${HAIYU_SERVER_PORT:48080}
+  shutdown: graceful
+
+spring:
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+  lifecycle:
+    timeout-per-shutdown-phase: 25s
+  datasource:
+    druid:
+      web-stat-filter:
+        enabled: false
+      stat-view-servlet:
+        enabled: false
+    dynamic:
+      primary: master
+      datasource:
+        master:
+          url: ${HAIYU_DB_URL}
+          username: ${HAIYU_DB_USERNAME}
+          password: ${HAIYU_DB_PASSWORD}
+        slave:
+          lazy: true
+          url: ${HAIYU_DB_SLAVE_URL:${HAIYU_DB_URL}}
+          username: ${HAIYU_DB_SLAVE_USERNAME:${HAIYU_DB_USERNAME}}
+          password: ${HAIYU_DB_SLAVE_PASSWORD:${HAIYU_DB_PASSWORD}}
+  data:
+    redis:
+      host: ${HAIYU_REDIS_HOST}
+      port: ${HAIYU_REDIS_PORT:6379}
+      database: ${HAIYU_REDIS_DATABASE:0}
+      password: ${HAIYU_REDIS_PASSWORD}
+      timeout: 5s
+
+mybatis-plus:
+  encryptor:
+    password: ${HAIYU_MP_ENCRYPTOR_PASSWORD}
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+knife4j:
+  enable: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+
+yudao:
+  captcha:
+    enable: true
+  security:
+    mock-enable: false
+  access-log:
+    enable: true
+  demo: false
+  sms-code:
+    expire-times: 5m
+    send-frequency: 1m
+    send-maximum-quantity-per-day: 10
+    begin-code: 100000
+    end-code: 999999
+  wxa-code:
+    env-version: release
+  wxa-subscribe-message:
+    miniprogram-state: formal
+  pay:
+    merchant-configuration-enabled: ${HAIYU_PAY_MERCHANT_CONFIGURATION_ENABLED:false}
+    transactions-enabled: ${HAIYU_PAY_TRANSACTIONS_ENABLED:false}
+    history-notifications-enabled: ${HAIYU_PAY_HISTORY_NOTIFICATIONS_ENABLED:false}
+    history-reconciliation-enabled: ${HAIYU_PAY_HISTORY_RECONCILIATION_ENABLED:false}
+    app-generic-order-enabled: false
+    internal-notify-secret: ${HAIYU_PAY_INTERNAL_NOTIFY_SECRET}
+    order-notify-url: ${HAIYU_PAY_CALLBACK_BASE_URL}/admin-api/pay/notify/order
+    refund-notify-url: ${HAIYU_PAY_CALLBACK_BASE_URL}/admin-api/pay/notify/refund
+    transfer-notify-url: ${HAIYU_PAY_CALLBACK_BASE_URL}/admin-api/pay/notify/transfer
+
+haiyu:
+  scheduling:
+    local-fallback-enabled: false # 生产环境统一由芋道 Quartz 集群调度，禁用单机 @Scheduled 兜底防多副本并发重复
+  platform:
+    tenant-id: ${HAIYU_PLATFORM_TENANT_ID}
+    user-id: ${HAIYU_PLATFORM_USER_ID}
+    strict: true
+  report:
+    managed: true
+  provider:
+    key-file: ${HAIYU_PROVIDER_KEY_FILE}
+    notify-base: ${HAIYU_PROVIDER_NOTIFY_BASE}
+  file:
+    root: ${HAIYU_FILE_ROOT}

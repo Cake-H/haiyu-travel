@@ -1,0 +1,45 @@
+<view class="mask" bindtap="close">
+  <view class="sheet calendar-sheet" catchtap="stop">
+    <view class="row title">{{clock?'选择'+(active==='start'?labels[0]:labels[1])+'时间':labels[0]+'与'+labels[1]+'时间'}}<view class="sheet-close" bindtap="close">×</view></view>
+    <view class="row summary">
+      <view wx:for="{{parts}}" wx:key="part" class="endpoint {{active===item.part?'editing':''}} {{locked && !index?'fixed':''}}">
+        <view data-part="{{item.part}}" bindtap="focusPart">
+          <view class="caption">{{labels[index]}}　{{item.week}}</view>
+          <view class="day-value">{{item.date}}</view>
+        </view>
+        <view class="time-value" data-part="{{item.part}}" data-clock="{{true}}" bindtap="focusPart">{{item.time}} {{locked && !index?'':'⌄'}}</view>
+      </view>
+      <view class="duration">{{days && mode==='rental'?days+' 天':'至'}}</view>
+    </view>
+    <block wx:if="{{!clock}}">
+      <view class="row month">
+        <button class="turn" disabled="{{!prev}}" data-step="-1" bindtap="move" aria-label="上个月">‹</button>
+        {{monthLabel}}
+        <button class="turn" data-step="1" bindtap="move" aria-label="下个月">›</button>
+      </view>
+      <view class="week"><view wx:for="{{week}}" wx:key="*this">{{item}}</view></view>
+      <view class="dates-grid">
+        <view wx:for="{{calendar}}" wx:key="key" data-day="{{item.day?item.key:''}}" bindtap="pick"
+          class="day {{item.inside?'between':''}} {{item.first || item.last?'edge':''}} {{item.disabled?'past':''}}">
+          {{item.day || ''}}<text wx:if="{{item.first || item.last || item.today}}">{{item.first && item.last?'同日':item.first?labels[0]:item.last?labels[1]:'今天'}}</text>
+        </view>
+      </view>
+      <view wx:if="{{mode==='rental' && !locked}}" class="tabs spans">
+        <view class="pill {{item===days && draft.startTime===draft.endTime?'marked':''}}" wx:for="{{spans}}" wx:key="*this" bindtap="span" data-days="{{item}}">租 {{item}} 天</view>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="row clock-label"><view>小时</view><view>分钟</view></view>
+      <view class="row">
+        <scroll-view scroll-y class="clock-list" scroll-into-view="{{'h'+hour}}">
+          <view wx:for="{{hours}}" wx:key="*this" id="h{{item}}" bindtap="setClock" data-unit="hour" data-value="{{item}}" class="choice {{item===hour?'edge':''}}">{{item}}</view>
+        </scroll-view>
+        <scroll-view scroll-y class="clock-list" scroll-into-view="{{'m'+minute}}">
+          <view wx:for="{{minutes}}" wx:key="*this" id="m{{item}}" bindtap="setClock" data-unit="minute" data-value="{{item}}" class="choice {{item===minute?'edge':''}}">{{item}}</view>
+        </scroll-view>
+      </view>
+    </block>
+    <view class="caption hint {{message && draft.endDate?'invalid':''}}">{{!draft.endDate?'请点选'+labels[1]+'日期':message || (mode==='rental'?'按门店当地时间'+(zone?' · '+zone:''):'按本机当地时间')}}</view>
+    <button class="primary" disabled="{{!clock && !!message}}" bindtap="done">{{clock?'完成时间选择':mode==='rental' && days?'确认租期 · '+days+' 天':'确认时间'}}</button>
+  </view>
+</view>

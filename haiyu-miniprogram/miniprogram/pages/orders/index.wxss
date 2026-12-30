@@ -1,0 +1,10 @@
+.status-rail {white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.status-option {display:inline-block;padding:25rpx 24rpx 22rpx;font-size:28rpx;color:var(--muted);position:relative}
+.current {color:var(--ink);font-weight:600}
+.current::after {content:"";position:absolute;bottom:4rpx;left:50%;transform:translateX(-50%);height:5rpx;width:44rpx;background:#ba9354;border-radius:4rpx}
+.history {padding-top:18rpx}
+.station {margin-top:10rpx}
+.route {background:#f7f8fa;padding:18rpx 22rpx;margin:24rpx 0;border-radius:10rpx;font-size:26rpx}
+.route view+view {margin-top:12rpx}
+.route text {display:inline-block;margin-right:22rpx;color:var(--gold)}
+.history .price {font-size:34rpx}

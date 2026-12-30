@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.customer.CustomerProfileMapper">
+    <select id="active" resultType="boolean">
+        SELECT COUNT(*) = 1 FROM org_store
+        WHERE tenant_id = #{tenant} AND id = #{store} AND status = 1 AND is_deleted = 0
+    </select>
+    <insert id="createIfAbsent">
+        INSERT INTO cust_customer(tenant_id, home_store_id, customer_no, member_user_id)
+        VALUES(#{tenant}, #{store}, CONCAT('M', #{member}), #{member}) ON DUPLICATE KEY UPDATE id = id
+    </insert>
+    <select id="customers" resultType="long">
+        SELECT id FROM cust_customer
+        WHERE tenant_id = #{tenant} AND member_user_id = #{member} AND status = 1 AND is_deleted = 0
+    </select>
+    <select id="orders" resultType="string">
+        SELECT order_no FROM rent_rental_order
+        WHERE tenant_id = #{tenant} AND store_id = #{store} AND customer_id = #{customer} AND is_deleted = 0
+        ORDER BY id DESC LIMIT 30
+    </select>
+    <select id="summary" resultType="cn.iocoder.yudao.module.haiyu.api.customer.CustomerProfileApi$Summary">
+        SELECT EXISTS(SELECT 1 FROM cust_blacklist WHERE tenant_id=#{tenant} AND customer_id=#{customer} AND is_active=1
+        AND is_deleted=0 AND ISNULL(lifted_at) AND effective_at&lt;=UTC_TIMESTAMP(3)
+        AND (ISNULL(expire_at) OR expire_at>UTC_TIMESTAMP(3))),
+        (SELECT COUNT(*) FROM rent_violation WHERE tenant_id=#{tenant} AND store_id=#{store} AND customer_id=#{customer} AND is_deleted=0),
+        (SELECT COUNT(*) FROM rent_incident WHERE tenant_id=#{tenant} AND store_id=#{store} AND customer_id=#{customer}
+        AND incident_type=3 AND is_deleted=0),
+        (SELECT COUNT(*) FROM fin_invoice WHERE tenant_id=#{tenant} AND store_id=#{store} AND customer_id=#{customer} AND is_deleted=0),
+        (SELECT COUNT(*) FROM svc_ticket WHERE tenant_id=#{tenant} AND store_id=#{store} AND customer_id=#{customer} AND is_deleted=0)
+    </select>
+    <select id="lockCustomer" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM cust_customer WHERE tenant_id=#{tenant} AND member_user_id=#{member} AND status=1 AND is_deleted=0 FOR UPDATE
+    </select>
+</mapper>

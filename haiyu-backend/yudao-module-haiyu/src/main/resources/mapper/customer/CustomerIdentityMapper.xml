@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.customer.CustomerIdentityMapper">
+    <select id="lockOwner" resultType="long">
+        SELECT id FROM cust_customer
+        WHERE tenant_id = #{tenant} AND member_user_id = #{member} AND status = 1 AND is_deleted = 0 FOR UPDATE
+    </select>
+    <insert id="reserve">
+        INSERT INTO cust_phone(tenant_id, customer_id, mobile_digest, mobile_cipher, mobile_suffix, verified_at, status)
+        VALUES(#{tenant}, #{customer}, #{phone.digest}, #{phone.cipher}, #{phone.suffix}, UTC_TIMESTAMP(3), #{status})
+        ON DUPLICATE KEY UPDATE id = id
+    </insert>
+    <select id="lockPhone" resultType="long">
+        SELECT customer_id FROM cust_phone
+        WHERE tenant_id = #{tenant} AND mobile_digest = #{digest} AND is_deleted = 0 FOR UPDATE
+    </select>
+    <update id="change">
+        UPDATE cust_phone SET status = #{status}, verified_at = IF(#{status} = 1, UTC_TIMESTAMP(3), verified_at)
+        WHERE tenant_id = #{tenant} AND mobile_digest = #{digest} AND customer_id = #{customer} AND is_deleted = 0
+    </update>
+    <update id="expireIdentities">
+        UPDATE cust_identity_auth SET verify_status = 4
+        WHERE tenant_id = #{tenant} AND customer_id = #{customer} AND verify_status = 2 AND is_deleted = 0
+    </update>
+    <update id="expireLicences">
+        UPDATE cust_driver_license SET verify_status = 4
+        WHERE tenant_id = #{tenant} AND customer_id = #{customer} AND verify_status = 2 AND is_deleted = 0
+    </update>
+    <insert id="insertIdentity">
+        INSERT INTO cust_identity_auth(tenant_id, customer_id, legal_name_cipher, id_no_cipher, id_no_suffix,
+            front_file_id, back_file_id, provider_account_id, provider_ref, verify_status, verified_at, valid_until)
+        VALUES(#{tenant}, #{customer}, #{proof.name}, #{proof.number}, #{proof.suffix}, #{proof.front}, #{proof.back},
+            #{proof.provider}, #{proof.reference}, 2, UTC_TIMESTAMP(3), #{proof.validUntil})
+    </insert>
+    <insert id="insertLicence">
+        INSERT INTO cust_driver_license(tenant_id, customer_id, license_no_cipher, holder_name_cipher, license_class,
+            start_date, expire_date, front_file_id, appendix_file_id, provider_account_id, provider_ref, verify_status, verified_at)
+        VALUES(#{tenant}, #{customer}, #{proof.licence}, #{proof.name}, #{proof.category}, #{proof.start}, #{proof.end},
+            #{proof.driver}, #{proof.appendix}, #{proof.provider}, #{proof.reference}, 2, UTC_TIMESTAMP(3))
+    </insert>
+
+    <select id="lockRestrictions" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT id FROM cust_blacklist WHERE tenant_id=#{tenant} AND customer_id=#{customer} AND is_deleted=0 AND is_active=1
+          AND effective_at&lt;=UTC_TIMESTAMP(3) AND (ISNULL(expire_at) OR expire_at&gt;UTC_TIMESTAMP(3))
+          AND ISNULL(lifted_at) FOR UPDATE
+    </select>
+
+    <select id="lockLicenses" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT l.id FROM cust_driver_license l JOIN cust_identity_auth i
+          ON i.tenant_id=l.tenant_id AND i.customer_id=l.customer_id
+        JOIN fleet_car_model m ON m.tenant_id=l.tenant_id AND m.id=#{model}
+        WHERE l.tenant_id=#{tenant} AND l.customer_id=#{customer} AND l.verify_status=2 AND l.is_deleted=0
+          AND l.start_date&lt;=#{start} AND l.expire_date&gt;=#{end} AND i.verify_status=2 AND i.is_deleted=0
+          AND (ISNULL(i.valid_until) OR i.valid_until&gt;=#{end}) AND m.status=2 AND m.is_deleted=0
+          AND (m.license_class=l.license_class OR (m.license_class='C2' AND l.license_class='C1'))
+        LIMIT 1 FOR UPDATE
+    </select>
+</mapper>

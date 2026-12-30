@@ -1,0 +1,19 @@
+<view class="screen">
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{busy}}" class="note">正在处理，请稍候…</view>
+
+  <block wx:if="{{!tab}}">
+    <view class="panel campaign" wx:for="{{campaigns}}" wx:key="id">
+      <image wx:if="{{item.image}}" class="photo" src="{{item.image}}" mode="aspectFill"/>
+      <view class="title space">{{item.name}}</view>
+      <view class="caption">{{branch}} · 截至 {{item.end}}</view><view class="note space">{{item.description}}</view>
+    </view>
+  </block>
+  <view class="tabs"><view wx:for="{{tabs}}" wx:key="*this" bindtap="switchTab" data-index="{{index}}" class="pill {{tab===index?'selected':''}}">{{item}}</view></view>
+  <view wx:for="{{items}}" wx:key="id" class="panel coupon">
+    <view class="row"><text class="price">{{item.label}}</text><text class="title">{{item.name}}</text></view>
+    <view class="line caption">{{item.threshold}}<button wx:if="{{!tab}}" disabled="{{busy || !item.canTake}}" class="primary small" bindtap="take" data-id="{{item.id}}">{{item.canTake?'立即领取':'暂不可领'}}</button></view>
+    <view class="note">{{item.description || '适用车型与抵扣金额以预订试算为准'}}</view>
+  </view>
+  <view class="empty" wx:if="{{!busy && !items.length}}">暂无{{tabs[tab]}}的优惠券</view>
+</view>

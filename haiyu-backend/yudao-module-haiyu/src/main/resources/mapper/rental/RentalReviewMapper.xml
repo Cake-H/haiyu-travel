@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalReviewMapper">
+
+    <insert id="saveCancellation">
+        INSERT INTO sys_config(tenant_id,store_id,config_key,config_value)
+        VALUES(#{tenant},#{store},'order.cancel_tiers',#{tiers})
+        ON DUPLICATE KEY UPDATE config_value=VALUES(config_value),version_no=version_no+1,is_deleted=0
+    </insert>
+
+    <select id="selectRates" resultType="java.lang.String" useCache="false" flushCache="true">
+        SELECT config_value FROM sys_config WHERE tenant_id=#{tenant} AND store_id IN (0,#{store})
+          AND config_key='order.return_rates' AND is_deleted=0 ORDER BY store_id DESC LIMIT 1
+    </select>
+
+    <select id="selectModels" resultType="cn.iocoder.yudao.module.haiyu.api.rental.RentalReviewApi$TemplateRow" useCache="false" flushCache="true">
+        SELECT m.id,m.model_name AS name,t.provider_template_ref AS ref,
+            JSON_UNQUOTE(JSON_EXTRACT(t.terms_snapshot,'$.text')) AS terms
+        FROM fleet_car_model m LEFT JOIN rent_contract_template t
+          ON t.tenant_id=m.tenant_id AND t.model_id=m.id AND t.store_id=#{store} AND t.status=2 AND t.is_deleted=0
+        WHERE m.tenant_id=#{tenant} AND m.is_deleted=0 AND EXISTS(
+            SELECT 1 FROM fleet_vehicle v WHERE v.tenant_id=m.tenant_id AND v.model_id=m.id
+              AND v.store_id=#{store} AND v.is_deleted=0)
+        ORDER BY m.id
+    </select>
+
+    <select id="selectTiers" resultType="java.lang.String" useCache="false" flushCache="true">
+        SELECT config_value FROM sys_config WHERE tenant_id=#{tenant} AND store_id IN (0,#{store})
+          AND config_key='order.cancel_tiers' AND is_deleted=0 ORDER BY store_id DESC LIMIT 1
+    </select>
+
+    <select id="selectReviews" resultType="cn.iocoder.yudao.module.haiyu.api.rental.RentalReviewApi$ReviewRow" useCache="false" flushCache="true">
+        <choose>
+            <when test="kind == 'HANDOVER'">
+                SELECT x.id,o.order_no AS number,x.status,CONCAT(IF(x.handover_type=1,'取车','还车'),' ',x.mileage_km,' km ',x.accessory_checklist) AS detail
+                FROM rent_handover x JOIN rent_rental_order o ON x.tenant_id=o.tenant_id AND x.order_id=o.id
+                WHERE x.tenant_id=#{tenant} AND o.store_id=#{store} AND o.is_deleted=0 AND x.is_deleted=0 AND x.id&gt;#{after}
+                  AND x.status=1 ORDER BY x.id LIMIT 50
+            </when>
+            <when test="kind == 'INCIDENT'">
+                SELECT x.id,o.order_no AS number,x.status,x.description AS detail
+                FROM rent_incident x JOIN rent_rental_order o ON x.tenant_id=o.tenant_id AND x.order_id=o.id
+                WHERE x.tenant_id=#{tenant} AND o.store_id=#{store} AND o.is_deleted=0 AND x.is_deleted=0 AND x.id&gt;#{after}
+                  AND x.status IN (1,2) ORDER BY x.id LIMIT 50
+            </when>
+            <when test="kind == 'INVOICE'">
+                SELECT x.id,o.order_no AS number,x.status,CONCAT('申请金额 ',x.amount_cent,' 分') AS detail
+                FROM fin_invoice x JOIN rent_rental_order o ON x.tenant_id=o.tenant_id AND x.order_id=o.id
+                WHERE x.tenant_id=#{tenant} AND o.store_id=#{store} AND o.is_deleted=0 AND x.is_deleted=0 AND x.id&gt;#{after}
+                  AND x.status=1 ORDER BY x.id LIMIT 50
+            </when>
+            <when test="kind == 'CHANGE'">
+                SELECT x.id,o.order_no AS number,x.status,CONCAT(x.reason,' / 差额 ',x.amount_diff_cent,' 分') AS detail
+                FROM rent_order_change x JOIN rent_rental_order o ON x.tenant_id=o.tenant_id AND x.order_id=o.id
+                WHERE x.tenant_id=#{tenant} AND o.store_id=#{store} AND o.is_deleted=0 AND x.is_deleted=0 AND x.id&gt;#{after}
+                  AND x.status IN (1,2) ORDER BY x.id LIMIT 50
+            </when>
+            <when test="kind == 'REFUND'">
+                SELECT x.id,o.order_no AS number,x.status,CONCAT(x.reason,' / ',x.refund_cent,' 分 / 已审批 ',(SELECT COUNT(*) FROM fin_approval_log l WHERE l.tenant_id=x.tenant_id AND l.object_type=1 AND l.object_id=x.id
+                    AND l.decision=1 AND l.is_deleted=0 AND l.valid_until>UTC_TIMESTAMP(3)
+                    AND l.decision_no=(SELECT MAX(a.decision_no) FROM fin_approval_log a WHERE a.tenant_id=x.tenant_id
+                        AND a.object_type=1 AND a.object_id=x.id AND a.is_deleted=0)),' 人') AS detail
+                FROM fin_refund x JOIN rent_rental_order o ON x.tenant_id=o.tenant_id AND x.order_id=o.id AND x.store_id=o.store_id
+                JOIN fin_payment p ON p.tenant_id=x.tenant_id AND p.id=x.payment_id AND p.order_id=x.order_id
+                  AND p.store_id=x.store_id AND p.provider_account_id=x.provider_account_id AND p.currency_code=x.currency_code
+                  AND p.status=3 AND p.is_deleted=0
+                WHERE x.tenant_id=#{tenant} AND o.store_id=#{store} AND o.is_deleted=0 AND x.is_deleted=0 AND x.id&gt;#{after}
+                  AND x.status IN (1,2,3,5) ORDER BY x.id LIMIT 50
+            </when>
+        </choose>
+    </select>
+
+    <select id="selectPhoto" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT CASE #{slot} WHEN 0 THEN front_left_file_id WHEN 1 THEN front_right_file_id
+            WHEN 2 THEN rear_left_file_id WHEN 3 THEN rear_right_file_id WHEN 4 THEN dashboard_file_id
+            WHEN 5 THEN confirmation_file_id END FROM rent_handover
+        WHERE tenant_id=#{tenant} AND store_id=#{store} AND id=#{handover} AND status=1 AND is_deleted=0
+    </select>
+
+    <insert id="insertReview">
+        INSERT INTO sys_review_record(tenant_id,store_id,staff_id,action_code,entity_id,reason)
+        VALUES(#{tenant},#{store},#{actor},#{action},#{target},#{reason})
+    </insert>
+
+
+
+    <select id="lockDeclinable" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT c.id FROM rent_order_change c JOIN rent_rental_order o
+          ON o.tenant_id=c.tenant_id AND o.id=c.order_id
+        WHERE c.tenant_id=#{tenant} AND o.store_id=#{store} AND c.id=#{changeId} AND c.status=1 AND o.is_deleted=0
+          AND (c.staff_id IS NULL OR c.staff_id&lt;&gt;#{staff}) FOR UPDATE
+    </select>
+
+    <update id="approveChange">
+        UPDATE rent_order_change c JOIN rent_rental_order o ON o.tenant_id=c.tenant_id AND o.id=c.order_id
+        SET c.status=2 WHERE c.tenant_id=#{tenant} AND o.store_id=#{store} AND c.id=#{changeId} AND c.status=1
+        AND o.current_revision_no=c.from_revision_no AND o.status BETWEEN 2 AND 4
+        AND NOT EXISTS(SELECT 1 FROM rent_contract k WHERE k.tenant_id=o.tenant_id AND k.order_id=o.id
+          AND k.sign_status IN (1,2) AND k.is_deleted=0)
+        AND c.is_deleted=0 AND o.is_deleted=0 AND (c.staff_id IS NULL OR c.staff_id&lt;&gt;#{staff})
+    </update>
+
+    <select id="selectReleaseOrders" resultType="java.lang.Long" useCache="false" flushCache="true">
+        SELECT order_id FROM rent_order_change c WHERE c.tenant_id=#{tenant} AND c.id=#{changeId} AND change_type=6
+          AND NOT EXISTS(SELECT 1 FROM rent_contract k WHERE k.tenant_id=c.tenant_id AND k.order_id=c.order_id
+          AND k.sign_status NOT IN (4,5) AND k.is_deleted=0)
+    </select>
+
+    <select id="countApproved" resultType="java.lang.Integer" useCache="false" flushCache="true">
+        SELECT COUNT(*) FROM rent_order_change c JOIN rent_rental_order o
+        ON o.id=c.order_id AND o.tenant_id=c.tenant_id
+        WHERE c.tenant_id=#{tenant} AND c.id=#{changeId} AND o.store_id=#{store} AND o.is_deleted=0 AND c.status=2 AND c.is_deleted=0
+    </select>
+
+    <insert id="saveRates">
+        INSERT INTO sys_config(tenant_id,store_id,config_key,config_value)
+        VALUES(#{tenant},#{store},'order.return_rates',JSON_OBJECT('hourly',#{hourly},'cap',#{cap},'energy',#{energy},'includedKm',#{included},'excessKm',#{excess}))
+        ON DUPLICATE KEY UPDATE config_value=VALUES(config_value),version_no=version_no+1,is_deleted=0
+    </insert>
+
+
+
+
+</mapper>

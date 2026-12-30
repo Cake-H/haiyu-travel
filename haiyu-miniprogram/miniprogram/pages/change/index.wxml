@@ -1,0 +1,37 @@
+<view class="screen">
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{busy}}" class="note">正在处理，请稍候…</view>
+
+  <view wx:if="{{order}}" class="panel">
+    <view class="title">{{order.name}}</view><view class="note">{{order.start}} — {{order.end}}</view>
+    <picker range="{{actions}}" data-key="index" bindchange="edit"><view class="line">变更方式<text class="gold">{{actions[index]}} ⌄</text></view></picker>
+    <block wx:if="{{order.status===4 || index==0}}">
+    <view class="line tap" bindtap="openCalendar">
+      <view><view class="caption">取车</view>{{startDate}} {{startTime}}</view>
+      <text class="gold">→</text>
+      <view><view class="caption">还车</view>{{endDate}} {{endTime}}</view>
+      <view class="arrow"></view>
+    </view>
+    </block>
+    <view class="line gold" wx:if="{{order.status!==4 && index==1}}" bindtap="locate">{{destination.address || '地图选点'}}　›</view>
+    <input class="field" placeholder="变更原因" maxlength="300" data-key="reason" bindinput="edit"/>
+    <button class="outline" bindtap="preview" disabled="{{busy}}">重新试算</button>
+  </view>
+  <view wx:if="{{result}}" class="panel">
+    <view class="line">调整后费用<text class="price">{{total}}</text></view>
+    <view class="line">违约金<text>{{penalty}}</text></view>
+    <view class="line">租赁费用差额<text class="gold">{{diff}}</text></view>
+    <view class="note">已付款订单在补退、审核完成前保留原合同及档期。押金另计。</view>
+    <button class="primary space" bindtap="submit" disabled="{{busy}}">确认提交</button>
+  </view>
+  <view class="panel" wx:if="{{history.length}}"><view class="line"><text class="title">变更记录</text><text class="gold" bindtap="refreshHistory">刷新进度</text></view>
+    <block wx:for="{{history}}" wx:key="changeNo"><view class="line">第 {{item.revision}} 版 · {{item.amount}}<text class="gold">{{item.paid && item.status===2 ? '补款已确认，待生效' : states[item.status]}}</text></view>
+    <view class="note" wx:if="{{item.agreement==='READY' || item.agreement==='WAIT'}}">等待合同渠道确认</view>
+    <button class="outline" wx:if="{{item.agreement==='SUCCESS'}}" data-change="{{item.changeNo}}" bindtap="agreement">查看变更凭证</button>
+    <button class="outline" wx:if="{{!staff && !item.paid && item.status===2 && item.difference>0 && (!item.agreement || item.agreement==='SUCCESS')}}" data-change="{{item.changeNo}}" data-revision="{{item.revision}}" bindtap="payChange" disabled="{{busy}}">核对并补交差额</button></block>
+  </view>
+</view>
+
+<trip-calendar wx:if="{{calendarOpen}}" mode="rental" locked="{{order.status===4}}"
+  start-date="{{startDate}}" start-time="{{startTime}}" end-date="{{endDate}}" end-time="{{endTime}}"
+  bind:close="closeCalendar" bind:confirm="saveCalendar"/>

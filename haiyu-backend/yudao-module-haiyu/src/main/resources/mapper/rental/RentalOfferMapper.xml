@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalOfferMapper">
+
+    <select id="selectStores" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalOfferMapper$StoreRow" useCache="false" flushCache="true">
+        SELECT id,store_name,city_code,address,telephone,pickup_guide,latitude,longitude,
+               is_delivery_supported,time_zone,(SELECT GROUP_CONCAT(CONCAT('周',h.weekday_no,' ',
+                 LPAD(h.start_minute DIV 60,2,'0'),':',LPAD(MOD(h.start_minute,60),2,'0'),'-',
+                 LPAD(h.end_minute DIV 60,2,'0'),':',LPAD(MOD(h.end_minute,60),2,'0'))
+                 ORDER BY h.weekday_no,h.start_minute SEPARATOR '  ') FROM org_service_hour h
+                 WHERE h.tenant_id=org_store.tenant_id AND h.store_id=org_store.id AND h.service_type=1
+                   AND h.is_deleted=0) FROM org_store
+        WHERE tenant_id=#{tenant} AND status=1 AND is_deleted=0 ORDER BY city_code,id
+    </select>
+
+    <select id="selectHours" resultType="java.lang.Integer" useCache="false" flushCache="true">
+        SELECT MAX(weekday_no=#{weekday} AND start_minute&lt;=#{minute} AND end_minute&gt;#{minute}) FROM org_service_hour
+        WHERE tenant_id=#{tenant} AND store_id=#{store} AND service_type IN (1,#{type}) AND is_deleted=0 GROUP BY service_type
+    </select>
+
+    <select id="selectCars" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalOfferMapper$Car" useCache="false" flushCache="true">
+        WITH stock AS (
+            SELECT vehicle_id,model_id FROM rent_stock_calendar
+            WHERE tenant_id=#{tenant} AND store_id=#{store} AND stock_date BETWEEN #{start} AND #{end}
+              AND stock_status=1 AND is_deleted=0 GROUP BY vehicle_id,model_id HAVING COUNT(*)=#{dates}
+        ), units AS (
+            SELECT v.model_id,MIN(s.vehicle_id) AS available_id,MIN(v.id) AS sample_id
+            FROM fleet_vehicle v LEFT JOIN stock s ON s.vehicle_id=v.id AND s.model_id=v.model_id
+            WHERE v.tenant_id=#{tenant} AND v.store_id=#{store} AND v.status IN (1,2,3) AND v.is_rentable=1 AND v.is_deleted=0
+            GROUP BY v.model_id
+        ), rates AS (
+            SELECT c.model_id,ROUND(AVG(c.daily_price_cent)) AS daily,
+                   MAX(IF(c.price_date=#{start},p.rental_deposit_cent+p.violation_deposit_cent,0)) AS deposit
+            FROM rent_price_calendar c JOIN rent_price_plan p
+              ON p.tenant_id=c.tenant_id AND p.id=c.plan_id AND p.store_id=c.store_id AND p.model_id=c.model_id
+            WHERE c.tenant_id=#{tenant} AND c.store_id=#{store} AND c.price_date BETWEEN #{start} AND #{last}
+              AND c.is_deleted=0 AND p.is_deleted=0 AND p.status=2 AND p.currency_code='CNY' AND p.effective_at&lt;=UTC_TIMESTAMP(3)
+              AND (ISNULL(p.expire_at) OR p.expire_at&gt;UTC_TIMESTAMP(3))
+            GROUP BY c.model_id HAVING COUNT(*)=#{days}
+        ), offers AS (
+            SELECT u.model_id,u.available_id,u.sample_id,r.daily,r.deposit
+            FROM units u JOIN rates r ON u.model_id=r.model_id
+        )
+        , models AS (
+            SELECT m.id,m.tenant_id,m.model_name,m.brand_name,m.seat_count,m.gearbox_type,m.energy_type,
+                   m.license_class,m.spu_id,m.sort_no,g.group_name,g.sort_no AS group_sort
+            FROM fleet_car_model m LEFT JOIN fleet_model_group g
+              ON g.tenant_id=m.tenant_id AND g.id=m.group_id AND g.is_enabled=1 AND g.is_deleted=0
+            WHERE m.tenant_id=#{tenant} AND m.status=2 AND m.is_deleted=0
+        )
+        SELECT COALESCE(o.available_id,o.sample_id),m.model_name,m.brand_name,m.seat_count,m.gearbox_type,
+               m.energy_type,m.license_class,p.pic_url,p.slider_pic_urls,o.daily,o.deposit,
+               NOT ISNULL(o.available_id),m.group_name
+        FROM offers o JOIN models m ON m.id=o.model_id
+        JOIN product_spu p ON p.tenant_id=m.tenant_id AND p.id=m.spu_id
+        WHERE p.deleted=0 AND p.status=1
+        ORDER BY ISNULL(o.available_id),m.group_sort,m.sort_no,m.id
+    </select>
+</mapper>

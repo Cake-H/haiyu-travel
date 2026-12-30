@@ -1,0 +1,60 @@
+<view class="catalog">
+  <view class="toolbar">
+    <view class="row">
+      <view class="row search flex"><image src="/assets/icons/search.svg"/><input class="flex" value="{{keyword}}" maxlength="40" placeholder="搜索品牌或车型" bindinput="search" confirm-type="search"/></view>
+      <view class="row flex" bindtap="back"><view class="flex">
+        <view class="clip location">{{trip.store.name}}</view>
+        <view class="caption">{{trip.when.days}} 天 · 修改行程</view>
+      </view><view class="arrow"></view></view>
+    </view>
+    <view class="itinerary">{{trip.when.from}}　→　{{trip.when.to}}</view>
+    <view class="row tools" wx:if="{{!error && !loading}}">
+      <view class="flex clip" bindtap="show" data-sheet="sort">{{choices.sort[filters.sort]}} ⌄</view>
+      <view class="flex clip" bindtap="show" data-sheet="brand">{{choices.brand[filters.brand]}} ⌄</view>
+      <view class="flex" bindtap="show" data-sheet="more">筛选{{count?' · '+count:''}}<image src="/assets/icons/filters.svg"/></view>
+    </view>
+  </view>
+  <view class="notice" wx:if="{{qualificationNeeded}}" bindtap="verify">预订前需核验身份和驾照　去核验 ›</view>
+  <view wx:if="{{loading}}" class="empty">正在核对每日库存…</view>
+  <view wx:elif="{{error}}" class="error" bindtap="load">{{error}} · 重试</view>
+  <view wx:else class="results">
+    <scroll-view scroll-y class="rail">
+      <view class="category {{category===index?'current':''}}" wx:for="{{groups}}" wx:key="title" bindtap="group" data-index="{{index}}">
+        <view>{{item.title}}</view><view wx:if="{{item.price}}" class="from">{{item.price}}</view>
+      </view>
+    </scroll-view>
+    <scroll-view scroll-y class="vehicles" scroll-top="{{scroll}}" bindscroll="scrolled">
+      <view class="car tap {{item.available?'':'sold'}}" wx:for="{{list}}" wx:key="id" data-index="{{index}}" bindtap="choose">
+        <image wx:if="{{item.picture}}" class="thumb" src="{{item.picture}}" mode="aspectFill" lazy-load/>
+        <view class="flex">
+          <view class="model">{{item.name}}</view>
+          <view class="spec">{{item.spec}}</view>
+          <view class="cost"><text>{{item.dailyText}}</text> / 天</view>
+          <view class="spec">{{item.available?'押金 '+item.depositText:'该时段已售罄'}}</view>
+        </view>
+        <view class="arrow"></view>
+      </view>
+      <view class="empty" wx:if="{{!list.length}}">暂无符合条件的车型
+        <button class="outline space" wx:if="{{groups.length>1}}" bindtap="clear">清空筛选</button>
+        <button class="primary space" bindtap="back">修改行程</button>
+      </view>
+      <view wx:else class="caption tail">共 {{list.length}} 款 · 显示优惠前日均价</view>
+    </scroll-view>
+  </view>
+</view>
+<view class="mask" wx:if="{{sheet}}" bindtap="close"><view class="sheet" catchtap="stop">
+  <view class="row heading">{{titles[sheet]}}<view class="sheet-close" bindtap="close">×</view></view>
+  <scroll-view scroll-y style="max-height:55vh">
+    <block wx:if="{{sheet==='more'}}">
+      <view class="line">只看有车<switch checked="{{draft.available}}" bindchange="available" color="#a37a3a"/></view>
+      <view class="line">最高日均价<input class="limit" maxlength="6" type="number" placeholder="不限金额" value="{{draft.maxPrice}}" bindinput="limit"/> 元</view>
+    </block>
+    <view wx:for="{{sheet==='more'?fields:[sheet]}}" wx:for-item="field" wx:key="*this">
+      <view wx:if="{{sheet==='more'}}" class="space">{{titles[field]}}</view>
+      <view class="choices">
+        <view wx:for="{{choices[field]}}" wx:key="*this" class="choice {{draft[field]===index?'selected':''}}" data-field="{{field}}" data-index="{{index}}" bindtap="option">{{item}}</view>
+      </view>
+    </view>
+  </scroll-view>
+  <view class="row space" wx:if="{{sheet==='more'}}"><button class="outline" bindtap="resetMore">重置</button><button class="primary flex" bindtap="commit">查看车型</button></view>
+</view></view>

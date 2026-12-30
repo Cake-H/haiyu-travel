@@ -1,0 +1,40 @@
+<view class="screen">
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{busy}}" class="note">正在处理，请稍候…</view>
+
+  <block wx:if="{{!item}}">
+    <view class="panel" wx:if="{{!staff}}">
+      <view class="row title">联系门店<text class="gold caption" bindtap="help">常见问题　›</text></view>
+      <view class="caption space" wx:if="{{number}}">{{number}}</view>
+      <picker range="{{stores}}" range-key="name" data-key="index" bindchange="edit"><view class="line">服务门店<text class="gold">{{stores[index].name}} ⌄</text></view></picker>
+      <picker range="{{types}}" data-key="type" bindchange="edit"><view class="line">问题分类<text class="gold">{{types[type]}} ⌄</text></view></picker>
+      <textarea class="field" style="height:180rpx" maxlength="1000" value="{{text}}" placeholder="请描述问题，勿填写证件号码等敏感信息" data-key="text" bindinput="edit"/>
+      <view wx:if="{{suggestion}}" class="note space">{{suggestion}}</view>
+      <view class="row space"><button wx:if="{{type==0}}" class="outline small" bindtap="help">查询解答</button><button class="outline small" bindtap="photo">{{photo?'图片已上传':'附图'}}</button>
+        <button class="primary small" disabled="{{busy}}" bindtap="create">{{fromHelp?'转人工':'提交工单'}}</button></view>
+    </view>
+    <view class="panel" wx:for="{{list}}" wx:key="id" data-index="{{index}}" bindtap="open">
+      <view class="row title">{{item.subject}}<text class="gold">{{item.late?'超时 · ':''}}{{labels[item.status]}}　›</text></view>
+      <view class="line clip">{{item.text}}</view><view class="caption">{{item.orderNo || item.number}}</view>
+    </view>
+    <view wx:if="{{!busy && !list.length}}" class="empty">暂无工单</view>
+  </block>
+  <block wx:else>
+    <view class="panel"><view class="row title">{{item.subject}}<text class="gold" bindtap="back">返回工单</text></view>
+      <view class="line">{{item.text}}</view>
+      <view class="space" wx:for="{{history}}" wx:key="index" wx:for-item="log">
+        <view class="caption">{{log.actor===1?'门店':'会员'}} · {{actions[log.action]}}　{{log.time}} UTC</view>
+        <view class="note">{{log.text}}</view>
+      </view>
+    </view>
+    <view class="panel" wx:if="{{item.status!==4}}">
+      <textarea class="field" style="height:180rpx" maxlength="1000" value="{{answer}}" placeholder="补充说明或回复" data-key="answer" bindinput="edit"/>
+      <view class="row">
+        <button class="primary small" bindtap="reply" data-action="{{1}}">回复</button>
+        <button class="outline small" wx:if="{{item.dispatch}}" bindtap="reply" data-action="{{2}}">指派</button>
+        <button class="outline small" wx:if="{{staff}}" bindtap="reply" data-action="{{3}}">升级</button>
+        <button class="outline small" wx:if="{{staff}}" bindtap="reply" data-action="{{4}}">结单</button>
+      </view>
+    </view>
+  </block>
+</view>

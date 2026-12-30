@@ -1,0 +1,62 @@
+<view class="screen">
+  <view wx:if="{{error}}" class="error" bindtap="refresh">{{error}} · 重试</view>
+  <block wx:if="{{branches.length}}">
+    <view class="panel pass branch">
+      <view class="row"><view class="eyebrow">HAIYU　/　门店工作台</view><image src="/assets/icons/mark.svg"/></view>
+      <picker range="{{branches}}" range-key="name" value="{{index}}" bindchange="change" disabled="{{branches.length===1}}">
+        <view class="row title"><view class="flex">{{branches[index].name}}</view>
+          <block wx:if="{{branches.length>1}}"><view class="caption">切换</view><view class="arrow"></view></block>
+        </view>
+      </picker>
+    </view>
+    <view class="panel shortcuts branch-tools">
+      <view class="shortcut tap" bindtap="orders"><image class="icon" src="/assets/icons/order.svg"/>门店订单</view>
+      <view wx:if="{{dispatcher}}" class="shortcut tap" bindtap="route" data-page="customer"><image class="icon" src="/assets/icons/user.svg"/>代客开单</view>
+      <view wx:if="{{fleet}}" class="shortcut tap" bindtap="route" data-page="transfer"><image class="icon" src="/assets/icons/move.svg"/>车辆调拨</view>
+      <view class="shortcut tap" bindtap="route" data-page="notices"><image class="icon" src="/assets/icons/bell.svg"/>门店消息</view>
+      <view class="shortcut tap" bindtap="route" data-page="tickets"><image class="icon" src="/assets/icons/support.svg"/>门店工单</view>
+    </view>
+    <view class="tabs">
+      <view class="pill {{tab===0?'selected':''}}" bindtap="tab" data-id="0">待办任务</view>
+      <view wx:if="{{fleet}}" class="pill {{tab===1?'selected':''}}" bindtap="tab" data-id="1">本店车辆</view>
+    </view>
+    <block wx:if="{{tab===0}}">
+      <view class="panel" wx:if="{{queue.length}}">
+        <view class="title">履约提醒</view>
+        <view class="line" wx:for="{{queue}}" wx:key="number" bindtap="open" data-no="{{item.number}}">
+          <view class="flex"><view class="gold">{{item.title}} · {{item.time}}</view><view class="caption">{{item.number}}</view></view>›
+        </view>
+      </view>
+      <view class="panel" wx:for="{{tasks}}" wx:key="id">
+        <view class="row title">{{labels[item.type]}}<text class="gold">{{status[item.status]}}</text></view>
+        <view class="line">{{item.plan}}</view>
+        <view class="caption space">{{item.number}}</view>
+        <view class="row space tasks"><button class="outline small" bindtap="open" data-no="{{item.number}}">订单详情</button>
+          <button wx:if="{{item.canAccept}}" class="primary small" loading="{{busy}}" bindtap="accept" data-id="{{item.id}}">接单</button>
+          <button wx:if="{{item.canAssign}}" class="outline small" bindtap="assign" data-index="{{index}}">{{item.assignee?'转派':'派单'}}</button>
+          <button wx:if="{{item.canInspect}}" class="primary small" bindtap="inspect" data-index="{{index}}">扫码交接</button>
+        </view>
+      </view>
+    </block>
+    <block wx:else>
+    <view class="panel" wx:for="{{cars}}" wx:key="plate">
+      <view class="row title">{{item.plate}}<text class="gold">{{vehicleStatus[item.status]}}</text></view>
+      <view class="caption">{{item.model}} · {{item.mileage}} km</view>
+      <view class="line"><text class="gold" bindtap="route" data-page="fleet" data-id="{{item.id}}">整备 · 故障 · 钥匙　›</text>
+        <text wx:if="{{item.status===1}}" class="gold" bindtap="route" data-page="transfer" data-id="{{item.id}}">申请调拨　›</text></view>
+    </view>
+    </block>
+    <view wx:if="{{!loading && !(tab?cars.length:tasks.length+queue.length)}}" class="empty">{{tab?'暂无车辆':'暂无待办任务'}}</view>
+  </block>
+  <view class="empty" wx:if="{{loading}}">正在查询门店…</view>
+  <view wx:if="{{assigning}}" class="mask" bindtap="hideAssign">
+    <view class="sheet">
+      <view class="heading">选择当班员工</view>
+      <scroll-view scroll-y style="max-height:55vh">
+        <view class="line" wx:for="{{assigning.operators}}" wx:key="id" catchtap="pick" data-id="{{item.id}}">
+          {{item.name}} · {{item.id}}<text class="gold">{{assigning.task.assignee===item.id?'当前负责人':'指派'}}</text>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,8 @@
+﻿定向复测用例	结果	断言信息
+refundedPaymentBelongsToAnotherStore	失败	expected: <true> but was: <false>
+visitAndIgnoredTenantDenied	通过	
+rollbackAfterPairedPost	通过	
+successfulPaymentMissingBothLedgerAndStatement	失败	expected: <1> but was: <0>
+prematureImportCannotBlockFinalStatement	失败	Expected cn.iocoder.yudao.framework.common.exception.ServiceException to be thrown, but nothing was thrown.
+successfulRefundMissingBothLedgerAndStatement	失败	expected: <1> but was: <0>
+paymentHeaderMismatch	失败	expected: <1> but was: <0>

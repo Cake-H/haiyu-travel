@@ -1,0 +1,45 @@
+<view class="screen">
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{busy}}" class="note">正在处理，请稍候…</view>
+
+  <view class="panel">
+    <view class="title">违章处理</view>
+    <view class="caption space" wx:if="{{!rows.length}}">本单暂无违章记录</view>
+    <view class="space" wx:for="{{rows}}" wx:key="number">
+      <view class="line">{{item.location}}<text class="gold">{{labels[item.status]}}</text></view>
+      <view class="note">{{item.note}} · {{item.time}} UTC</view>
+      <view class="note">罚款 {{item.amount}}　抵扣 {{item.taken}}</view>
+      <view class="caption">请在 {{item.deadline}} UTC 前联系门店核对处理。</view>
+    </view>
+  </view>
+  <view class="panel" wx:if="{{staff}}">
+    <view class="title">登记违章</view>
+    <view class="line tap" bindtap="openCalendar">
+      <view><view class="caption">发生</view>{{timeDate}} {{timeTime}}</view>
+      <text class="gold">→</text>
+      <view><view class="caption">截止</view>{{endDate}} {{endTime}}</view>
+      <view class="arrow"></view>
+    </view>
+    <input class="field" placeholder="发生地点" data-key="location" bindinput="edit" value="{{location}}"/>
+    <input class="field" placeholder="违章事项" data-key="description" bindinput="edit" value="{{description}}"/>
+    <input class="field" placeholder="罚款金额（元）" type="digit" data-key="fine" bindinput="edit"/>
+    <view class="row"><button class="outline small" bindtap="photo">{{photo?'已附凭证':'上传凭证'}}</button><button class="primary small" data-action="violation" bindtap="submit">登记</button></view>
+  </view>
+  <view wx:if="{{!submitted && (staff?order.status>=5:order.status===7)}}" class="panel">
+    <view class="title">{{staff?'客户回访':'评价此次行程'}}</view>
+    <picker range="{{ratings}}" data-key="service" bindchange="edit"><view class="line">服务满意度<text class="gold">{{ratings[service]}} 分 ⌄</text></view></picker>
+    <picker wx:if="{{staff}}" range="{{scores}}" data-key="nps" bindchange="edit"><view class="line">推荐意愿<text class="gold">{{nps}} 分 ⌄</text></view></picker>
+    <block wx:else>
+      <picker range="{{ratings}}" data-key="vehicle" bindchange="edit"><view class="line">车况<text class="gold">{{ratings[vehicle]}} 分 ⌄</text></view></picker>
+      <picker range="{{ratings}}" data-key="store" bindchange="edit"><view class="line">门店<text class="gold">{{ratings[store]}} 分 ⌄</text></view></picker>
+      <input class="field" placeholder="标签，如车内整洁" maxlength="80" data-key="tags" bindinput="edit"/>
+      <button class="outline small" bindtap="photo">{{photo?'已附照片':'添加照片'}}</button>
+    </block>
+    <textarea class="field" style="height:170rpx" maxlength="500" placeholder="记录体验和建议" data-key="content" bindinput="edit"/>
+    <button class="primary" bindtap="submit" data-action="{{staff?'follow':'review'}}">提交{{staff?'回访':'评价'}}</button>
+  </view>
+</view>
+
+<trip-calendar wx:if="{{calendarOpen}}" mode="aftercare"
+  start-date="{{timeDate}}" start-time="{{timeTime}}" end-date="{{endDate}}" end-time="{{endTime}}"
+  bind:close="closeCalendar" bind:confirm="saveCalendar"/>

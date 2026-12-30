@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.integration.ChannelResourceMapper">
+    <sql id="vehicle">
+        v.tenant_id = #{tenant} AND v.store_id = #{store} AND v.id = #{vehicle} AND v.is_deleted = 0
+    </sql>
+    <select id="serials" resultType="string">
+        SELECT d.serial_no FROM fleet_vehicle v
+        JOIN fleet_device d ON d.tenant_id = v.tenant_id AND d.vehicle_id = v.id
+        WHERE <include refid="vehicle"/> AND d.provider_account_id = #{account} AND d.is_deleted = 0
+    </select>
+    <select id="plate" resultType="string">
+        SELECT v.plate_no FROM fleet_vehicle v WHERE <include refid="vehicle"/>
+    </select>
+    <update id="heartbeat">
+        UPDATE fleet_device SET is_online = #{online},
+            last_heartbeat_at = IF(#{online}, UTC_TIMESTAMP(3), last_heartbeat_at)
+        WHERE tenant_id = #{tenant} AND vehicle_id = #{vehicle} AND provider_account_id = #{account}
+          AND serial_no = #{serial} AND is_deleted = 0
+          AND EXISTS (SELECT 1 FROM fleet_vehicle v WHERE <include refid="vehicle"/>)
+    </update>
+    <select id="model" resultType="string">
+        SELECT m.model_code FROM fleet_vehicle v
+        JOIN fleet_car_model m ON m.tenant_id = v.tenant_id AND m.id = v.model_id
+        WHERE v.tenant_id = #{tenant} AND v.store_id = #{store} AND v.id = #{item}
+          AND v.is_deleted = 0 AND m.status = 2 AND m.is_deleted = 0
+    </select>
+    <select id="extra" resultType="string">
+        SELECT CAST(id AS CHAR) FROM rent_service_option
+        WHERE tenant_id = #{tenant} AND store_id = #{store} AND id = #{item} AND is_enabled = 1 AND is_deleted = 0
+    </select>
+</mapper>

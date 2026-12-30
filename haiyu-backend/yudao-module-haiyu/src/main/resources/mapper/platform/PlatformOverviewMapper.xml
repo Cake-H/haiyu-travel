@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.platform.PlatformOverviewMapper">
+    <select id="selectTenantCount" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.platform.PlatformOverviewMapper$TenantCount">
+        SELECT COUNT(*) AS enterprises,
+               COUNT(CASE WHEN status = 0 AND expire_time > CURRENT_TIMESTAMP THEN 1 END) AS active,
+               COUNT(CASE WHEN status = 0 AND expire_time BETWEEN CURRENT_TIMESTAMP
+                   AND DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 30 DAY) THEN 1 END) AS expiring
+        FROM system_tenant WHERE deleted = 0 AND id != #{platformTenant}
+    </select>
+
+    <select id="selectProviderCounts" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.platform.PlatformOverviewMapper$ProviderCount">
+        SELECT service_type, provider_code, COUNT(DISTINCT tenant_id), COUNT(*), SUM(is_enabled)
+        FROM sys_provider_account WHERE is_deleted = 0 GROUP BY service_type, provider_code
+        ORDER BY service_type, provider_code
+    </select>
+
+    <select id="selectGrants" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.platform.PlatformOverviewMapper$GrantRow">
+        SELECT provider_code, is_enabled, daily_limit, IF(usage_date = UTC_DATE(), used_today, 0)
+        FROM sys_provider_grant WHERE tenant_id = #{tenant} ORDER BY provider_code
+    </select>
+
+    <select id="lockTenant" resultType="long">
+        SELECT id FROM system_tenant WHERE id = #{tenant} AND deleted = 0 FOR UPDATE
+    </select>
+
+    <insert id="upsertGrant">
+        INSERT INTO sys_provider_grant(tenant_id, provider_code, is_enabled, daily_limit, operator_id)
+        VALUES(#{tenant}, #{provider}, #{enabled}, #{limit}, #{owner})
+        ON DUPLICATE KEY UPDATE is_enabled = #{enabled}, daily_limit = #{limit}, operator_id = #{owner}
+    </insert>
+
+    <update id="disableAccounts">
+        UPDATE sys_provider_account SET is_enabled = 0
+        WHERE tenant_id = #{tenant} AND provider_code = #{provider} AND is_deleted = 0
+    </update>
+</mapper>

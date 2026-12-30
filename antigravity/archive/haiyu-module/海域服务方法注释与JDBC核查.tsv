@@ -1,0 +1,518 @@
+﻿模块	范围	相对路径	方法	起始行（含注解）	方法体行数	方法JavaDoc	方法体独立注释	直接调用jdbc次数	调用行号
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniAccessService.java	onDuty	36	4	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniAccessService.java	account	54	11	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniAccessService.java	profile	67	6	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniAccessService.java	phone	75	8	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniAccessService.java	changePhone	85	3	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniAccessService.java	customer	90	12	是	是	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniAccessService.java	qualified	104	6	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniAccessService.java	requireStaff	112	8	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniAccessService.java	resolve	122	5	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniCareService.java	customer	58	7	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniCareService.java	review	67	15	是	否	2	69, 72
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniCareService.java	follow	84	10	是	否	1	87
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniCareService.java	violation	96	13	是	否	1	99
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniCareService.java	violations	111	9	是	否	1	113
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniCareService.java	create	122	30	是	是	1	140
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniCareService.java	lastId	154	3	是	否	1	155
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniCareService.java	tickets	159	3	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniCareService.java	visible	164	19	是	否	1	168
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniCareService.java	ticket	185	5	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniCareService.java	history	192	8	是	否	1	194
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniCareService.java	reply	202	27	是	否	3	218, 221, 224
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniCenterService.java	notices	31	5	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniCenterService.java	read	38	4	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniCenterService.java	campaigns	44	6	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniCenterService.java	queue	52	6	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniHelpService.java	ask	31	25	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniIdentityService.java	toString	52	3	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniIdentityService.java	rebind	59	11	是	是	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniIdentityService.java	phone	72	5	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniIdentityService.java	identity	79	16	是	是	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniIdentityService.java	finish	97	4	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniIdentityService.java	suffix	103	3	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniIdentityService.java	verifiedDocuments	108	11	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniIdentityService.java	confirm	121	23	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniIdentityService.java	document	146	7	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniKnowledgeApi.java	answer	9	0	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniPrivacyService.java	hmac	30	9	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniPrivacyService.java	key	41	5	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniPrivacyService.java	index	48	3	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniPrivacyService.java	seal	53	6	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniPrivacyService.java	open	61	8	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniPrivacyService.java	crypt	71	9	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniTenantKnowledge.java	answer	25	26	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/finance/MiniPaymentRecovery.java	reconcile	31	9	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/finance/MiniPaymentRecovery.java	process	43	24	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/finance/MiniPaymentService.java	check	20	4	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/finance/MiniPaymentService.java	prepare	26	4	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/finance/MiniPaymentService.java	supplement	32	4	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/finance/MiniPaymentService.java	difference	38	4	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/finance/MiniPaymentService.java	sync	45	3	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/finance/MiniRefundAllocation.java	request	16	4	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/finance/MiniSettlementService.java	summary	51	31	是	否	5	54, 60, 64, 71, 74
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/finance/MiniSettlementService.java	calculate	84	71	是	否	8	92, 95, 103, 115, 121, 126, 140, 144
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/finance/MiniSettlementService.java	confirm	157	24	是	是	2	166, 173
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/finance/MiniSettlementService.java	dispute	183	8	是	否	1	187
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniContractJob.java	checkSignedOrders	23	9	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniContractJob.java	process	35	17	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniDeliveryService.java	fee	46	18	是	否	1	51
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniDeliveryService.java	seal	66	10	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniDeliveryService.java	open	78	12	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniDeliveryService.java	crypt	92	12	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniEncryptedBackup.java	backup	54	13	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniEncryptedBackup.java	copy	70	18	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniEncryptedBackup.java	upload	90	34	是	是	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniEncryptedBackup.java	openClient	126	10	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniEvidenceService.java	upload	56	7	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniEvidenceService.java	stage	66	5	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniEvidenceService.java	attach	74	3	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniEvidenceService.java	save	79	19	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniEvidenceService.java	archive	101	7	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniEvidenceService.java	persist	110	42	是	是	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniEvidenceService.java	afterCompletion	139	9	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniEvidenceService.java	read	154	22	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniFileGrantService.java	toString	32	3	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniFileGrantService.java	issue	45	13	是	是	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniFileGrantService.java	redeem	60	11	是	是	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniFileGrantService.java	key	73	3	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniFileService.java	resolve	28	6	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniFileService.java	download	36	3	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniFileService.java	download	46	8	是	是	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniHandoverService.java	issue	52	26	是	否	3	55, 68, 72
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniHandoverService.java	qr	81	12	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniHandoverService.java	confirm	95	50	是	否	6	99, 115, 124, 129, 139, 140
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniHandoverService.java	verifyFiles	148	4	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniHandoverService.java	complete	154	35	是	是	6	158, 163, 167, 170, 178, 183
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniWorkService.java	tasks	37	17	是	否	1	39
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniWorkService.java	operators	56	4	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniWorkService.java	assign	65	26	是	是	3	70, 84, 87
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniWorkService.java	accept	94	24	是	否	3	98, 108, 112
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniWorkService.java	vehicles	121	9	是	否	1	123
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniWorkService.java	incident	132	28	是	否	4	139, 144, 151, 157
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/ChannelReceiptService.java	accept	47	77	是	是	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/ChannelReceiptService.java	agreement	127	14	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/ChannelReceiptService.java	eligible	143	4	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/ChannelReceiptService.java	cents	149	5	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/FaqSelectionClient.java	chooseFaq	22	10	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniChannelService.java	notices	34	9	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniChannelService.java	send	45	3	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniChannelService.java	delivery	50	3	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniChannelService.java	vehicle	55	23	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniChannelService.java	description	80	12	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniDocumentAdapter.java	process	25	31	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniDocumentAdapter.java	matches	62	5	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniMessageService.java	delivery	39	4	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniMessageService.java	send	45	14	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniMessageService.java	ready	61	3	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniMessageService.java	submit	66	50	是	是	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniMessageService.java	openId	118	6	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniMessageService.java	createClient	126	9	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniMessageService.java	recordSms	137	11	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderJob.java	run	34	9	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderJob.java	process	46	24	是	是	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderJob.java	queryPending	72	12	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderJob.java	handle	86	43	是	是	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderJob.java	agreements	131	11	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderJob.java	reverse	144	12	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderJob.java	releaseRequest	158	8	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderJob.java	release	168	12	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderService.java	enqueue	65	5	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderService.java	create	72	5	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderService.java	overview	86	18	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderService.java	claim	106	12	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderService.java	expireCredit	120	7	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderService.java	reject	129	15	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderService.java	pending	146	11	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderService.java	toString	161	3	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderService.java	launch	168	10	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderService.java	finish	180	4	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderService.java	suffix	186	3	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderService.java	credit	191	7	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderService.java	applyCredit	200	9	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderService.java	verifiedCredit	211	8	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderService.java	authorized	221	5	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderService.java	released	228	3	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderService.java	contract	233	11	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderService.java	sign	246	11	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderService.java	archived	259	14	是	是	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderService.java	title	276	11	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderService.java	invoices	289	5	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderService.java	invoice	296	13	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniVendorHttp.java	bridge	31	3	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniVendorHttp.java	bridge	36	26	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniVendorTransport.java	mac	31	5	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniVendorTransport.java	hash	38	3	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniVendorTransport.java	send	43	14	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/TencentDocumentClient.java	tencent	30	31	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/TencentMapClient.java	address	21	14	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniCatalogService.java	media	35	11	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniCatalogService.java	entity	51	8	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniCatalogService.java	stores	66	18	是	否	1	67
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniCatalogService.java	active	86	5	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniCatalogService.java	validateTime	93	9	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniCatalogService.java	checkHours	104	9	是	否	1	106
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniCatalogService.java	cars	115	3	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniCatalogService.java	cars	120	51	是	是	1	128
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniChangeService.java	history	70	6	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniChangeService.java	preview	78	3	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniChangeService.java	submit	83	4	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniChangeService.java	change	89	108	是	是	6	98, 101, 151, 163, 175, 187
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniChangeService.java	apply	199	19	是	否	3	200, 207, 211
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniChangeService.java	effective	220	57	是	否	10	222, 234, 238, 244, 249, 252, 255, 259, 268, 271
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniChangeService.java	applyPaid	281	50	是	否	7	286, 304, 308, 312, 318, 322, 327
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniChangeService.java	penalty	333	16	是	否	2	334, 339
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniChangeService.java	save	351	20	是	否	3	354, 358, 365
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniChangeService.java	decline	373	3	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniFleetService.java	staff	52	5	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniFleetService.java	lock	59	7	是	否	1	60
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniFleetService.java	faults	70	12	是	否	1	74
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniFleetService.java	maintain	86	11	是	否	1	90
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniFleetService.java	register	99	49	是	否	6	108, 114, 120, 129, 135, 141
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniFleetService.java	move	150	9	是	否	2	152, 155
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniFleetService.java	block	162	11	是	否	3	163, 167, 168
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniFleetService.java	release	175	11	是	否	2	176, 181
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniFleetService.java	restore	188	21	是	否	3	193, 199, 204
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniFleetService.java	key	211	23	是	否	4	215, 222, 227, 232
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniFleetService.java	pending	236	12	是	否	1	238
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniFleetService.java	apply	250	16	是	否	2	255, 259
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniFleetService.java	process	268	45	是	是	8	272, 286, 289, 292, 297, 302, 303, 307
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniOrderService.java	local	52	3	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniOrderService.java	list	57	3	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniOrderService.java	search	62	52	是	是	2	75, 83
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniOrderService.java	lock	119	6	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniOrderService.java	detail	128	45	是	否	4	133, 140, 148, 158
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniOrderService.java	history	175	4	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniReservationService.java	options	54	8	是	否	1	56
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniReservationService.java	extras	64	4	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniReservationService.java	estimate	88	36	是	否	2	114, 119
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniReservationService.java	submit	127	67	是	是	6	131, 142, 148, 161, 175, 184
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniReservationService.java	validateDriver	197	4	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniReservationService.java	validateDates	203	4	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/rental/MiniReservationService.java	cancel	209	12	是	否	1	212
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/review/RentalReviewService.java	cancellation	49	11	是	否	1	54
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/review/RentalReviewService.java	configuration	82	22	是	否	3	84, 88, 98
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/review/RentalReviewService.java	scope	106	5	是	否	0	
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/review/RentalReviewService.java	list	113	7	是	否	1	115
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/review/RentalReviewService.java	photo	122	10	是	否	1	127
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/review/RentalReviewService.java	record	134	6	是	否	1	135
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/review/RentalReviewService.java	operate	142	20	是	否	2	147, 151
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/review/RentalReviewService.java	decline	165	12	是	否	1	168
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/review/RentalReviewService.java	approveChange	180	22	是	否	2	181, 193
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/review/RentalReviewService.java	apply	204	10	是	否	1	207
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/review/RentalReviewService.java	rates	217	9	是	否	1	220
+yudao-module-haiyu-mini	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/review/RentalReviewService.java	template	229	17	是	否	3	233, 236, 239
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/CustomerCenterServiceImpl.java	notices	28	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/CustomerCenterServiceImpl.java	read	34	9	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/CustomerCenterServiceImpl.java	campaigns	47	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/CustomerCenterServiceImpl.java	queue	53	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/CustomerCenterServiceImpl.java	publishedFaq	61	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/CustomerCenterServiceImpl.java	recipient	67	4	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/CustomerCenterServiceImpl.java	requireStore	73	4	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/CustomerIdentityServiceImpl.java	lockOwnCustomer	26	8	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/CustomerIdentityServiceImpl.java	rebind	37	7	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/CustomerIdentityServiceImpl.java	updatePhone	47	9	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/CustomerIdentityServiceImpl.java	confirm	58	8	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/CustomerIdentityServiceImpl.java	requireOwner	69	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/CustomerIdentityServiceImpl.java	checkDriver	77	9	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/CustomerProfileServiceImpl.java	resolve	26	13	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/CustomerProfileServiceImpl.java	lookup	43	8	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/CustomerProfileServiceImpl.java	customer	54	7	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/CustomerRequestServiceImpl.java	requests	19	4	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/CustomerRequestServiceImpl.java	headings	26	4	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/CustomerRequestServiceImpl.java	expiry	33	4	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/CustomerRequestServiceImpl.java	owns	40	4	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/StoreStaffServiceImpl.java	current	34	14	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/StoreStaffServiceImpl.java	onDuty	51	14	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/StoreStaffServiceImpl.java	canServe	68	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/StoreStaffServiceImpl.java	qualified	76	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/StoreStaffServiceImpl.java	hasStore	82	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/StoreStaffServiceImpl.java	activeEmployee	87	8	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/customer/StoreStaffServiceImpl.java	branches	97	13	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/CreditDepositServiceImpl.java	apply	27	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/CreditDepositServiceImpl.java	reject	35	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/CreditDepositServiceImpl.java	evaluate	44	14	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/CreditDepositServiceImpl.java	freeze	61	20	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/CreditDepositServiceImpl.java	release	84	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/CreditDepositServiceImpl.java	check	92	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/CreditDepositServiceImpl.java	tenant	99	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/PaymentRecoveryServiceImpl.java	pending	26	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/PaymentRecoveryServiceImpl.java	claim	35	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/PaymentRecoveryServiceImpl.java	complete	41	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/PaymentRecoveryServiceImpl.java	tenant	47	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RefundAllocationServiceImpl.java	request	30	40	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RefundAllocationServiceImpl.java	deposit	75	4	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RefundApprovalServiceImpl.java	approve	26	15	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RefundIntentServiceImpl.java	prepare	45	42	是	是	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RefundIntentServiceImpl.java	intent	93	4	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RefundIntentServiceImpl.java	associate	99	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RefundIntentServiceImpl.java	confirm	108	27	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RefundIntentServiceImpl.java	settlement	140	14	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RefundIntentServiceImpl.java	fail	156	14	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RefundIntentServiceImpl.java	tenantId	174	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RefundIntentServiceImpl.java	lock	182	9	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RefundIntentServiceImpl.java	lockPayment	193	10	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RefundIntentServiceImpl.java	validateAllocations	205	15	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RefundIntentServiceImpl.java	verify	222	7	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RefundIntentServiceImpl.java	evidence	231	15	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RefundIntentServiceImpl.java	bind	248	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RefundIntentServiceImpl.java	update	256	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RentalInvoiceServiceImpl.java	customer	28	8	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RentalInvoiceServiceImpl.java	save	39	9	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RentalInvoiceServiceImpl.java	bills	51	4	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RentalInvoiceServiceImpl.java	title	58	8	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RentalInvoiceServiceImpl.java	submit	69	12	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RentalInvoiceServiceImpl.java	check	84	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RentalInvoiceServiceImpl.java	reject	93	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RentalInvoiceServiceImpl.java	archive	102	7	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RentalInvoiceServiceImpl.java	validate	112	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RentalInvoiceServiceImpl.java	requireCustomer	119	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RentalInvoiceServiceImpl.java	tenant	126	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RentalInvoiceServiceImpl.java	approveInvoice	134	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RentalPaymentServiceImpl.java	prepare	41	7	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RentalPaymentServiceImpl.java	supplement	52	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RentalPaymentServiceImpl.java	difference	62	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RentalPaymentServiceImpl.java	create	77	44	是	是	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RentalPaymentServiceImpl.java	sync	128	43	是	是	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RentalRefundServiceImpl.java	submitApproved	41	24	是	是	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/RentalRefundServiceImpl.java	reconcile	69	20	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/SettlementPostingServiceImpl.java	lock	23	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/SettlementPostingServiceImpl.java	checkTenant	31	4	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/SettlementPostingServiceImpl.java	complete	37	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/SettlementPostingServiceImpl.java	requestRelease	43	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/SettlementPostingServiceImpl.java	paid	51	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/SettlementPostingServiceImpl.java	complete	59	7	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/finance/SettlementPostingServiceImpl.java	requestRefund	68	13	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/ContractDispatchServiceImpl.java	dispatch	23	11	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/ContractDispatchServiceImpl.java	create	37	4	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/ContractDispatchServiceImpl.java	accepted	44	10	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/ContractDispatchServiceImpl.java	advance	57	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/ContractSigningServiceImpl.java	current	25	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/ContractSigningServiceImpl.java	template	31	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/ContractSigningServiceImpl.java	prepare	37	21	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/ContractSigningServiceImpl.java	register	61	8	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/ContractSigningServiceImpl.java	check	72	4	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/ContractSigningServiceImpl.java	reject	79	4	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/ContractSigningServiceImpl.java	pending	86	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/ContractSigningServiceImpl.java	archive	95	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/ContractSigningServiceImpl.java	validate	103	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/ContractSigningServiceImpl.java	requireOne	110	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/ContractSigningServiceImpl.java	tenant	117	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/ContractSigningServiceImpl.java	pendingDispatch	125	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/ContractSigningServiceImpl.java	canPickUp	132	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/ContractSigningServiceImpl.java	hasAmendment	138	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/ContractSigningServiceImpl.java	registerChange	144	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/ContractSigningServiceImpl.java	declineChange	150	7	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/PrivateFileServiceImpl.java	pendingBackups	38	4	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/PrivateFileServiceImpl.java	canUpload	45	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/PrivateFileServiceImpl.java	save	51	23	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/PrivateFileServiceImpl.java	link	78	12	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/PrivateFileServiceImpl.java	attach	94	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/PrivateFileServiceImpl.java	objectKey	104	16	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/PrivateFileServiceImpl.java	orderFile	123	10	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/PrivateFileServiceImpl.java	tenant	136	9	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/PrivateFileServiceImpl.java	publicMedia	147	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/fulfillment/PrivateFileServiceImpl.java	retainHandover	153	13	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ChannelCallbackServiceImpl.java	resolveSms	34	11	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ChannelCallbackServiceImpl.java	lock	48	7	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ChannelCallbackServiceImpl.java	lockAgreement	58	7	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ChannelCallbackServiceImpl.java	voidContract	68	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ChannelCallbackServiceImpl.java	canFreeze	76	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ChannelCallbackServiceImpl.java	reserveReversal	82	14	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ChannelCallbackServiceImpl.java	finish	99	8	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ChannelCallbackServiceImpl.java	tenant	110	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ChannelResourceServiceImpl.java	vehicle	25	15	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ChannelResourceServiceImpl.java	heartbeat	43	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ChannelResourceServiceImpl.java	product	51	7	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ChannelResourceServiceImpl.java	fleetTenant	61	8	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ChannelResourceServiceImpl.java	tenant	71	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ChannelTaskService.java	jobs	12	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ChannelTaskService.java	retry	15	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ChannelTaskServiceImpl.java	enterprise	27	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ChannelTaskServiceImpl.java	jobs	35	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ChannelTaskServiceImpl.java	retry	44	10	是	是	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/DispatchLeaseServiceImpl.java	claimBackup	22	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/DispatchLeaseServiceImpl.java	finishBackup	29	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/DispatchLeaseServiceImpl.java	backupKey	35	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/DispatchLeaseServiceImpl.java	claim	40	4	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/DispatchLeaseServiceImpl.java	claimRecovery	46	8	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/DispatchLeaseServiceImpl.java	finishRecovery	58	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/DispatchLeaseServiceImpl.java	checkTask	68	8	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/DispatchLeaseServiceImpl.java	tenant	78	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/MessageReceiptServiceImpl.java	requireOrder	37	7	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/MessageReceiptServiceImpl.java	delivery	47	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/MessageReceiptServiceImpl.java	claim	56	23	是	是	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/MessageReceiptServiceImpl.java	record	83	9	是	是	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/MessageReceiptServiceImpl.java	pending	95	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/MessageReceiptServiceImpl.java	allowRetry	103	10	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/MessageReceiptServiceImpl.java	tenant	118	9	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/MiniRequestServiceImpl.java	create	32	27	是	是	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/MiniRequestServiceImpl.java	pin	62	18	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/MiniRequestServiceImpl.java	lock	82	7	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/MiniRequestServiceImpl.java	authorize	92	7	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/MiniRequestServiceImpl.java	claim	102	11	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/MiniRequestServiceImpl.java	saveResult	116	17	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/MiniRequestServiceImpl.java	current	136	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/MiniRequestServiceImpl.java	write	144	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/MiniRequestServiceImpl.java	tenant	151	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ProviderQueueServiceImpl.java	jobs	27	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ProviderQueueServiceImpl.java	pending	33	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ProviderQueueServiceImpl.java	amendments	39	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ProviderQueueServiceImpl.java	reversals	45	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ProviderQueueServiceImpl.java	releases	51	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ProviderQueueServiceImpl.java	invoice	57	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ProviderQueueServiceImpl.java	deposit	63	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ProviderQueueServiceImpl.java	identityReady	69	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ProviderQueueServiceImpl.java	failExpired	75	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ProviderQueueServiceImpl.java	submit	81	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ProviderQueueServiceImpl.java	amend	87	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ProviderQueueServiceImpl.java	claim	93	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ProviderQueueServiceImpl.java	done	102	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ProviderQueueServiceImpl.java	finishIdentity	108	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ProviderQueueServiceImpl.java	release	117	9	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ProviderQueueServiceImpl.java	tenant	130	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ReceiptEventPublisher.java	publish	7	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ReceiptOutboxService.java	capture	12	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ReceiptOutboxService.java	pending	15	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ReceiptOutboxService.java	claim	18	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ReceiptOutboxService.java	finish	21	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ReceiptOutboxServiceImpl.java	capture	31	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ReceiptOutboxServiceImpl.java	pending	40	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ReceiptOutboxServiceImpl.java	claim	46	15	是	是	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ReceiptOutboxServiceImpl.java	finish	65	7	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/ReceiptOutboxServiceImpl.java	tenant	75	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/integration/RocketReceiptEventPublisher.java	publish	33	10	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/operations/StoreOperationsService.java	vehicles	14	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/operations/StoreOperationsService.java	stock	17	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/operations/StoreOperationsService.java	orders	20	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/operations/StoreOperationsServiceImpl.java	vehicles	35	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/operations/StoreOperationsServiceImpl.java	stock	43	9	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/operations/StoreOperationsServiceImpl.java	orders	56	12	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/operations/StoreOperationsServiceImpl.java	page	71	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/operations/StoreOperationsServiceImpl.java	yuan	79	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/operations/StoreOperationsServiceImpl.java	display	84	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/operations/WorkspaceService.java	overview	9	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/operations/WorkspaceServiceImpl.java	overview	38	37	是	是	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/operations/WorkspaceServiceImpl.java	count	81	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/operations/WorkspaceServiceImpl.java	counts	86	4	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/platform/PlatformOverviewService.java	overview	13	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/platform/PlatformOverviewService.java	initializeBusiness	16	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/platform/PlatformOverviewService.java	grants	19	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/platform/PlatformOverviewService.java	grant	22	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/platform/PlatformOverviewServiceImpl.java	requireOwner	41	10	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/platform/PlatformOverviewServiceImpl.java	overview	53	9	是	是	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/platform/PlatformOverviewServiceImpl.java	initializeBusiness	66	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/platform/PlatformOverviewServiceImpl.java	grants	75	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/platform/PlatformOverviewServiceImpl.java	grant	83	13	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderAccountService.java	page	24	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderAccountService.java	audit	27	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderAccountService.java	create	30	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderAccountService.java	create	33	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderAccountService.java	rotate	36	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderAccountService.java	verifyConnection	39	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderAccountService.java	setEnabled	42	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderAccountServiceImpl.java	tenant	39	9	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderAccountServiceImpl.java	page	50	8	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderAccountServiceImpl.java	audit	61	4	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderAccountServiceImpl.java	record	68	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderAccountServiceImpl.java	create	75	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderAccountServiceImpl.java	create	82	27	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderAccountServiceImpl.java	binding	113	8	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderAccountServiceImpl.java	rotate	123	27	是	是	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderAccountServiceImpl.java	verifyConnection	154	12	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderAccountServiceImpl.java	checkBinding	169	18	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderAccountServiceImpl.java	setEnabled	189	19	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderAccountServiceImpl.java	enableChannel	212	8	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderCatalog.java	bridge	48	7	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderCatalog.java	entry	57	7	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderCatalog.java	list	66	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderCatalog.java	get	71	4	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderCatalog.java	validate	77	44	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderCatalog.java	pem	123	4	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderConnectionCheck.java	verify	34	34	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderConnectionCheck.java	requireBridge	74	8	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderConnectionCheck.java	required	84	7	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderCredentials.java	field	16	8	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderCredentials.java	toString	26	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderPayConfig.java	previousForNotification	27	13	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderPayConfig.java	resolve	43	12	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderPayConfig.java	build	59	26	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderPayConfig.java	strip	87	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderRuntime.java	toString	34	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderRuntime.java	tenant	41	9	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderRuntime.java	find	52	8	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderRuntime.java	require	62	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderRuntime.java	use	67	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderRuntime.java	inspect	73	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderRuntime.java	receipt	78	7	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderRuntime.java	previous	87	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderRuntime.java	open	94	10	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderRuntime.java	enabled	106	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderRuntime.java	member	112	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderRuntime.java	openId	118	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderRuntime.java	bind	124	14	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderRuntime.java	unbind	142	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderRuntime.java	current	148	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderVault.java	rotate	34	24	是	是	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderVault.java	checkTenant	60	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderVault.java	load	67	21	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/provider/ProviderVault.java	cipher	90	15	是	是	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/OrderAccessServiceImpl.java	lock	24	17	是	是	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/OrderAccessServiceImpl.java	history	45	4	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalBookingService.java	book	33	19	是	是	3	37, 42, 48
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalBookingService.java	reserve	57	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalBookingService.java	reserve	70	48	是	否	4	85, 94, 96, 107
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalBookingService.java	customer	121	11	是	否	2	122, 126
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalBookingService.java	addLines	134	14	是	否	5	141, 142, 144, 145, 146
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalBookingService.java	deposit	150	7	是	否	1	152
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalBookingService.java	cancel	159	4	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalBookingService.java	expire	166	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalBookingService.java	close	172	28	是	否	4	173, 182, 191, 195
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalBookingService.java	requestRelease	202	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalBookingService.java	returnCoupons	207	9	是	否	1	208
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalBookingService.java	log	218	6	是	否	1	219
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalCatalog.java	require	32	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalCatalog.java	activeStore	39	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalCatalog.java	beforeOrderCreate	48	8	是	否	1	51
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalCatalog.java	vehicles	59	12	是	否	1	61
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalCatalog.java	addVehicle	73	42	是	否	8	76, 85, 90, 96, 99, 105, 109, 110
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalCatalog.java	publish	118	29	是	否	5	124, 129, 135, 137, 142
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalCatalog.java	calendar	150	12	是	否	1	152
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalExpiry.java	releaseExpiredBookings	22	21	是	否	1	26
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalPricing.java	occupied	42	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalPricing.java	billedDays	47	5	是	是	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalPricing.java	availableCar	54	13	是	否	1	55
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalPricing.java	preview	69	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalPricing.java	saveQuote	77	12	是	否	2	80, 87
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalPricing.java	utc	91	4	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalPricing.java	calculate	97	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalPricing.java	calculate	102	43	是	否	2	112, 124
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/rental/RentalPricing.java	couponDiscount	147	32	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/report/BusinessReportService.java	orders	13	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/report/BusinessReportService.java	payments	16	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/report/BusinessReportServiceImpl.java	orders	37	12	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/report/BusinessReportServiceImpl.java	payments	52	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/report/BusinessReportServiceImpl.java	toPaymentDay	61	5	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/report/BusinessReportServiceImpl.java	financialTenant	68	13	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/report/BusinessReportServiceImpl.java	validateRange	83	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/report/OperationsDataSets.java	codes	37	1	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/report/OperationsDataSets.java	canRead	41	9	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/report/OperationsDataSets.java	describe	53	10	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/report/OperationsDataSets.java	param	66	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/report/OperationsDataSets.java	query	71	13	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/report/StoreBusinessDay.java	of	12	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/report/StoreBusinessDay.java	midnight	17	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/store/StoreService.java	getPage	14	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/store/StoreService.java	getWorkspaceStores	17	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/store/StoreService.java	getStore	20	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/store/StoreService.java	createStore	23	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/store/StoreService.java	updateStore	26	0	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/store/StoreServiceImpl.java	getPage	46	6	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/store/StoreServiceImpl.java	getWorkspaceStores	55	4	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/store/StoreServiceImpl.java	getStore	62	3	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/store/StoreServiceImpl.java	createStore	68	12	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/store/StoreServiceImpl.java	updateStore	84	20	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/store/StoreServiceImpl.java	requireStore	108	7	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/store/StoreServiceImpl.java	toStore	117	15	是	否	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/store/StoreServiceImpl.java	currentScope	134	19	是	是	0	
+yudao-module-haiyu	生产	src/main/java/cn/iocoder/yudao/module/haiyu/service/tenant/BusinessDefaultsService.java	initialize	19	10	是	否	0

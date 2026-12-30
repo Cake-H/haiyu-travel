@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "订单变更",
+  "usingComponents": {
+    "trip-calendar": "/components/trip-calendar/index"
+  }
+}

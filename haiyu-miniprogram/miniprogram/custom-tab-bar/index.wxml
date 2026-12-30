@@ -1,0 +1,5 @@
+<view class="bar" wx:if="{{!hidden}}">
+  <view class="item {{active===0?'chosen':''}}" data-name="home" bindtap="change"><image src="/assets/icons/home.svg"/>首页</view>
+  <view class="item" bindtap="orders"><image src="/assets/icons/order.svg"/>订单</view>
+  <view class="item {{active===1?'chosen':''}}" data-name="profile" bindtap="change"><image src="/assets/icons/user.svg"/>个人</view>
+</view>

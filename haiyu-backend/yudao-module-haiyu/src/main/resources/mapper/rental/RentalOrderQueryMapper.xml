@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalOrderQueryMapper">
+
+    <select id="selectZone" resultType="java.lang.String" useCache="false" flushCache="true">
+        SELECT time_zone FROM org_store WHERE tenant_id=#{tenant} AND id=#{store} AND is_deleted=0
+    </select>
+
+    <select id="selectOrders" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalOrderQueryMapper$OrderRow" useCache="false" flushCache="true">
+        SELECT o.id,o.order_no,m.model_name,s.store_name,s.address,s.telephone,s.pickup_guide,
+               o.rent_start_at,o.rent_end_at,o.payable_cent,o.deposit_cent,o.status,o.is_exception,
+               GREATEST(0,TIMESTAMPDIFF(SECOND,UTC_TIMESTAMP(3),o.pay_expire_at)),(o.origin_type=1 OR EXISTS (SELECT 1 FROM rent_mini_selection x
+            WHERE x.tenant_id=o.tenant_id AND x.quote_id=o.quote_id AND x.staff_id IS NOT NULL AND x.is_deleted=0)),
+               o.pickup_type,o.store_id,s.time_zone
+        FROM rent_rental_order o JOIN org_store s ON s.tenant_id=o.tenant_id AND s.id=o.store_id
+        JOIN fleet_car_model m ON m.tenant_id=o.tenant_id AND m.id=o.model_id
+        WHERE o.tenant_id=#{tenant} AND o.is_deleted=0 AND (ISNULL(#{number}) OR o.order_no=#{number})
+          AND (ISNULL(#{status}) OR o.status=#{status})
+          AND (ISNULL(#{customer}) OR EXISTS(SELECT 1 FROM cust_customer u WHERE u.tenant_id=o.tenant_id
+            AND u.id=o.customer_id AND u.member_user_id=#{customer} AND u.is_deleted=0))
+          AND (#{plate}=0 OR o.order_no=#{filter} OR EXISTS(SELECT 1 FROM fleet_vehicle v WHERE v.tenant_id=o.tenant_id
+            AND v.id=o.vehicle_id AND v.plate_no=#{filter} AND v.is_deleted=0))
+          AND (#{period}=0 OR (o.rent_start_at&lt;#{until} AND o.rent_end_at&gt;#{from}))
+          AND ((ISNULL(#{store}) AND EXISTS (SELECT 1 FROM cust_customer c WHERE c.tenant_id=o.tenant_id
+               AND c.id=o.customer_id AND c.member_user_id=#{member} AND c.is_deleted=0))
+            OR (o.store_id=#{store} AND (ISNULL(#{employee}) OR EXISTS (SELECT 1 FROM rent_fulfillment_task t
+               WHERE t.tenant_id=o.tenant_id AND t.order_id=o.id AND t.store_id=o.store_id
+                 AND t.assignee_staff_id=#{employee} AND t.status IN (2,3,4) AND t.is_deleted=0))))
+        ORDER BY o.id DESC LIMIT 30 OFFSET #{offset}
+    </select>
+
+    <select id="selectLines" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalOrderQueryMapper$LineRow" useCache="false" flushCache="true">
+        SELECT i.remark,i.service_date,i.direction,i.amount_cent FROM rent_order_item i
+        JOIN rent_rental_order o ON i.tenant_id=o.tenant_id AND i.order_id=o.id
+        WHERE i.tenant_id=#{tenant} AND i.order_id=#{orderId} AND i.revision_no=o.current_revision_no AND i.is_deleted=0
+        ORDER BY i.line_no
+    </select>
+
+    <select id="selectEvents" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalOrderQueryMapper$EventRow" useCache="false" flushCache="true">
+        SELECT l.to_status,l.gmt_create,s.time_zone FROM rent_order_status_log l
+        JOIN org_store s ON s.tenant_id=l.tenant_id AND s.id=#{store} AND s.is_deleted=0
+        WHERE l.tenant_id=#{tenant} AND l.order_id=#{orderId} ORDER BY l.flow_no
+    </select>
+
+    <select id="selectAddress" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalOrderQueryMapper$AddressRow" useCache="false" flushCache="true">
+        SELECT r.quote_id,r.pickup_location_cipher FROM rent_order_revision r
+        JOIN rent_rental_order o ON o.tenant_id=r.tenant_id AND o.id=r.order_id
+        WHERE o.tenant_id=#{tenant} AND o.id=#{orderId} AND o.current_revision_no=r.revision_no
+          AND o.is_deleted=0 AND r.is_deleted=0
+    </select>
+
+    <select id="selectDriver" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalOrderQueryMapper$Driver" useCache="false" flushCache="true">
+        SELECT c.member_user_id,v.plate_no FROM rent_rental_order o JOIN cust_customer c
+          ON c.tenant_id=o.tenant_id AND c.id=o.customer_id AND c.is_deleted=0
+        JOIN fleet_vehicle v ON v.tenant_id=o.tenant_id AND v.id=o.vehicle_id AND v.is_deleted=0
+        WHERE o.tenant_id=#{tenant} AND o.id=#{orderId} AND o.store_id=#{store} AND o.is_deleted=0
+    </select>
+</mapper>

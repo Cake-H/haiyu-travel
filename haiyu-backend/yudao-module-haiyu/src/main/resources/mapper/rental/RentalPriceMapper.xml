@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalPriceMapper">
+
+    <select id="selectCar" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalPriceMapper$Car" useCache="false" flushCache="true">
+        SELECT m.id,m.spu_id,s.category_id FROM fleet_vehicle v
+        JOIN fleet_car_model m ON m.tenant_id=v.tenant_id AND m.id=v.model_id AND m.is_deleted=0
+        JOIN product_spu s ON s.tenant_id=v.tenant_id AND s.id=m.spu_id AND s.deleted=0
+        WHERE v.tenant_id=#{tenant} AND v.store_id=#{store} AND v.id=#{vehicle} AND v.is_deleted=0
+          AND (
+            (v.status IN (1,2,3) AND v.is_rentable=1 AND m.status=2 AND s.status=1)
+            OR (#{ownOrder} IS NOT NULL AND v.status IN (1,2,3) AND EXISTS (
+                SELECT 1 FROM rent_rental_order o WHERE o.tenant_id=v.tenant_id AND o.id=#{ownOrder}
+                  AND o.vehicle_id=v.id AND o.status IN (1,2,3,4) AND o.is_deleted=0))
+          )
+        <if test="reserve">FOR UPDATE</if>
+    </select>
+
+    <insert id="insertQuote" useGeneratedKeys="true" keyProperty="key.id">
+        INSERT INTO rent_quote(tenant_id,quote_no,request_digest,store_id,return_store_id,model_id,start_at,end_at,
+            valid_until,payable_cent,deposit_cent,currency_code,quote_snapshot,customer_id)
+        VALUES(#{tenant},#{number},UNHEX(SHA2(#{snapshot},256)),#{store},#{store},#{model},#{start},#{end},DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 10 MINUTE),#{payable},#{deposit},'CNY',#{snapshot},#{customer})
+    </insert>
+
+    <select id="selectRates" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.rental.RentalPriceMapper$Rate" useCache="false" flushCache="true">
+        SELECT c.daily_price_cent,p.service_fee_cent,p.rental_deposit_cent,p.violation_deposit_cent,
+            COALESCE(JSON_UNQUOTE(JSON_EXTRACT(p.rules_snapshot,'$.minDays')),0) AS min_days,COALESCE(JSON_UNQUOTE(JSON_EXTRACT(p.rules_snapshot,'$.freeDays')),0) AS free_days,
+            c.price_date,p.id,p.revision_no,CAST(c.holiday_factor AS CHAR) AS holiday_factor
+        FROM rent_price_calendar c JOIN rent_price_plan p ON p.tenant_id=c.tenant_id AND p.id=c.plan_id
+            AND p.store_id=c.store_id AND p.model_id=c.model_id
+        WHERE c.tenant_id=#{tenant} AND c.store_id=#{store} AND c.model_id=#{model} AND c.price_date BETWEEN #{start} AND #{end}
+          AND c.is_deleted=0 AND p.is_deleted=0 AND p.status=2 AND p.currency_code='CNY' AND p.effective_at&lt;=UTC_TIMESTAMP(3)
+          AND (p.expire_at IS NULL OR p.expire_at&gt;UTC_TIMESTAMP(3))
+        ORDER BY c.price_date
+    </select>
+
+    <select id="selectCancellation" resultType="cn.iocoder.yudao.module.haiyu.api.rental.dto.RentalForms$CancellationRule">
+        SELECT id,version_no,config_value FROM sys_config
+        WHERE tenant_id=#{tenant} AND store_id IN (0,#{store}) AND config_key='order.cancel_tiers'
+          AND is_deleted=0 ORDER BY store_id DESC LIMIT 1
+    </select>
+</mapper>
