@@ -14,7 +14,10 @@
             <el-option v-for="item in tenants" :key="item.id" :label="item.name" :value="item.id" />
           </el-select>
         </el-form-item>
-        <el-button :disabled="!tenantId || saving" @click="initializeBusiness"
+        <el-button
+          v-hasPermi="['haiyu:platform:update']"
+          :disabled="!tenantId || saving"
+          @click="initializeBusiness"
           >补齐企业业务默认值</el-button
         >
         <el-form-item label="供应商">
@@ -37,6 +40,7 @@
         /></el-form-item>
         <el-form-item label="已授权"><el-switch v-model="enabled" /></el-form-item>
         <el-button
+          v-hasPermi="['haiyu:platform:update']"
           type="primary"
           native-type="submit"
           :loading="saving"

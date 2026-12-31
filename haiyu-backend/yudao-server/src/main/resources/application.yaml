@@ -29,6 +29,16 @@ spring:
     redis:
       time-to-live: 1h # 设置过期时间为 1 小时
 
+  # Flyway 数据库版本迁移配置（存量库默认 baseline-on-migrate=true 且以 V029 为基线；生产按需开启 HAIYU_FLYWAY_ENABLED=true）
+  flyway:
+    enabled: ${HAIYU_FLYWAY_ENABLED:false}
+    locations: filesystem:haiyu-backend/sql/flyway,filesystem:sql/flyway
+    table: haiyu_flyway_schema_history
+    baseline-on-migrate: true
+    baseline-version: 29
+    validate-on-migrate: true
+    out-of-order: false
+
 server:
   servlet:
     encoding:

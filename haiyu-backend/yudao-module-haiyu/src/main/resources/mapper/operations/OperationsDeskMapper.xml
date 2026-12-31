@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.operations.OperationsDeskMapper">
+
+    <select id="selectTickets" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.operations.OperationsDeskMapper$TicketRow">
+        SELECT id, ticket_no, customer_id, order_id, assignee_staff_id,
+               ticket_type, source_type, priority, subject, description,
+               deadline_at, closed_at, status, gmt_create
+        FROM svc_ticket
+        WHERE tenant_id = #{tenant}
+          AND store_id = #{storeId}
+          AND is_deleted = 0
+        <if test="status != null">
+          AND status = #{status}
+        </if>
+        <if test="after > 0">
+          AND id &lt; #{after}
+        </if>
+        ORDER BY id DESC
+        LIMIT 50
+    </select>
+
+    <update id="updateTicketStatus">
+        UPDATE svc_ticket
+        SET status = #{status},
+            assignee_staff_id = COALESCE(#{assigneeStaffId}, assignee_staff_id),
+            closed_at = CASE WHEN #{status} = 4 THEN COALESCE(closed_at, #{closedAt}) ELSE closed_at END,
+            gmt_modified = UTC_TIMESTAMP(3)
+        WHERE tenant_id = #{tenant}
+          AND store_id = #{storeId}
+          AND id = #{id}
+          AND is_deleted = 0
+    </update>
+
+    <select id="selectViolations" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.operations.OperationsDeskMapper$ViolationRow">
+        SELECT id, violation_no, external_ref, vehicle_id, plate_no,
+               order_id, customer_id, occurred_at, deadline_at,
+               location_description, violation_description, evidence_file_id,
+               fine_cent, deduct_cent, status, gmt_create
+        FROM rent_violation
+        WHERE tenant_id = #{tenant}
+          AND store_id = #{storeId}
+          AND is_deleted = 0
+        <if test="status != null">
+          AND status = #{status}
+        </if>
+        <if test="after > 0">
+          AND id &lt; #{after}
+        </if>
+        ORDER BY id DESC
+        LIMIT 50
+    </select>
+
+    <select id="selectStoreVehiclePlate" resultType="java.lang.String">
+        SELECT plate_no
+        FROM fleet_vehicle
+        WHERE tenant_id = #{tenant}
+          AND store_id = #{storeId}
+          AND id = #{vehicleId}
+          AND is_deleted = 0
+        LIMIT 1
+    </select>
+
+    <select id="selectStoreOrderCustomer" resultType="java.lang.Long">
+        SELECT customer_id
+        FROM rent_rental_order
+        WHERE tenant_id = #{tenant}
+          AND (store_id = #{storeId} OR return_store_id = #{storeId})
+          AND id = #{orderId}
+          AND is_deleted = 0
+        LIMIT 1
+    </select>
+
+    <insert id="insertViolation">
+        INSERT INTO rent_violation (
+            tenant_id, violation_no, external_ref, vehicle_id, plate_no, store_id,
+            order_id, customer_id, occurred_at, deadline_at, location_description,
+            violation_description, evidence_file_id, fine_cent, deduct_cent, status, is_deleted
+        ) VALUES (
+            #{tenant}, #{violationNo}, #{externalRef}, #{vehicleId}, #{plateNo}, #{storeId},
+            #{orderId}, #{customerId}, #{occurredAt}, #{deadlineAt}, #{locationDescription},
+            #{violationDescription}, #{evidenceFileId}, #{fineCent}, 0, #{status}, 0
+        )
+    </insert>
+
+    <update id="updateViolationStatus">
+        UPDATE rent_violation
+        SET status = #{status},
+            order_id = COALESCE(#{orderId}, order_id),
+            customer_id = COALESCE(#{customerId}, customer_id),
+            gmt_modified = UTC_TIMESTAMP(3)
+        WHERE tenant_id = #{tenant}
+          AND store_id = #{storeId}
+          AND id = #{id}
+          AND is_deleted = 0
+    </update>
+
+    <select id="selectIncidents" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.operations.OperationsDeskMapper$IncidentRow">
+        SELECT id, incident_no, order_id, vehicle_id, customer_id,
+               incident_type, assignee_staff_id, occurred_at, deadline_at, closed_at,
+               liability_note, charge_cent, description, status, gmt_create
+        FROM rent_incident
+        WHERE tenant_id = #{tenant}
+          AND store_id = #{storeId}
+          AND is_deleted = 0
+        <if test="status != null">
+          AND status = #{status}
+        </if>
+        <if test="after > 0">
+          AND id &lt; #{after}
+        </if>
+        ORDER BY id DESC
+        LIMIT 50
+    </select>
+</mapper>

@@ -2,6 +2,7 @@ import pluginVue from 'eslint-plugin-vue'
 import tseslint from 'typescript-eslint'
 import unocss from '@unocss/eslint-config/flat'
 import autoImportGlobals from './.eslintrc-auto-import.json' with { type: 'json' }
+import architecture from '../tests/architecture/eslint-flat.cjs'
 
 export default tseslint.config(
   // Global ignores (replaces .eslintignore)
@@ -114,5 +115,6 @@ export default tseslint.config(
       'unocss/order': 'off',
       'unocss/order-attributify': 'off'
     }
-  }
+  },
+  architecture('haiyu-admin-web', ['src/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,vue}'])
 )

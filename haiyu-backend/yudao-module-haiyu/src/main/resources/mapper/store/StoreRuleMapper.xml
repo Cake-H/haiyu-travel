@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.store.StoreRuleMapper">
+
+    <select id="selectServiceHours" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.store.StoreRuleMapper$ServiceHourRow">
+        SELECT id, service_type, weekday_no, start_minute, end_minute
+        FROM org_service_hour
+        WHERE tenant_id = #{tenant}
+          AND store_id = #{storeId}
+          AND is_deleted = 0
+        ORDER BY service_type ASC, weekday_no ASC, start_minute ASC, id ASC
+    </select>
+
+    <update id="softDeleteServiceHours">
+        UPDATE org_service_hour
+        SET is_deleted = 1, gmt_modified = UTC_TIMESTAMP(3)
+        WHERE tenant_id = #{tenant}
+          AND store_id = #{storeId}
+          AND is_deleted = 0
+    </update>
+
+    <insert id="upsertServiceHour">
+        INSERT INTO org_service_hour (
+            tenant_id, store_id, service_type, weekday_no, start_minute, end_minute, is_deleted
+        ) VALUES (
+            #{tenant}, #{storeId}, #{serviceType}, #{weekdayNo}, #{startMinute}, #{endMinute}, 0
+        )
+        ON DUPLICATE KEY UPDATE
+            end_minute = VALUES(end_minute),
+            is_deleted = 0,
+            gmt_modified = UTC_TIMESTAMP(3)
+    </insert>
+
+    <select id="selectDeliveryRules" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.store.StoreRuleMapper$DeliveryRuleRow">
+        SELECT id, rule_code, service_type, min_distance_meter, max_distance_meter,
+               fee_cent, free_order_amount_cent, priority, is_enabled
+        FROM org_delivery_rule
+        WHERE tenant_id = #{tenant}
+          AND store_id = #{storeId}
+          AND is_deleted = 0
+        ORDER BY priority DESC, min_distance_meter ASC, id ASC
+    </select>
+
+    <insert id="insertDeliveryRule">
+        INSERT INTO org_delivery_rule (
+            tenant_id, store_id, rule_code, service_type, min_distance_meter, max_distance_meter,
+            fee_cent, free_order_amount_cent, priority, is_enabled, is_deleted
+        ) VALUES (
+            #{tenant}, #{storeId}, #{ruleCode}, #{serviceType}, #{minDistanceMeter}, #{maxDistanceMeter},
+            #{feeCent}, #{freeOrderAmountCent}, #{priority}, #{enabled}, 0
+        )
+    </insert>
+
+    <update id="updateDeliveryRule">
+        UPDATE org_delivery_rule
+        SET service_type = #{serviceType},
+            min_distance_meter = #{minDistanceMeter},
+            max_distance_meter = #{maxDistanceMeter},
+            fee_cent = #{feeCent},
+            free_order_amount_cent = #{freeOrderAmountCent},
+            priority = #{priority},
+            is_enabled = #{enabled},
+            gmt_modified = UTC_TIMESTAMP(3)
+        WHERE tenant_id = #{tenant}
+          AND store_id = #{storeId}
+          AND id = #{id}
+          AND is_deleted = 0
+    </update>
+
+    <update id="softDeleteDeliveryRule">
+        UPDATE org_delivery_rule
+        SET is_deleted = 1, is_enabled = 0, gmt_modified = UTC_TIMESTAMP(3)
+        WHERE tenant_id = #{tenant}
+          AND store_id = #{storeId}
+          AND id = #{id}
+          AND is_deleted = 0
+    </update>
+</mapper>

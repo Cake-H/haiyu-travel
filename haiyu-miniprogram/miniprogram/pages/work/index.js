@@ -2,7 +2,7 @@ const api = require('../../lib/api')
 Page({
   data:{branches:[],index:0,tab:0,tasks:[],cars:[],fleet:false,loading:true,
     labels:['','到店取车','送车上门','到店还车','上门收车'],status:['','待派单','待接单','执行中'],
-    vehicleStatus:['','可用','租赁中','整备','维修','停用','报废']},
+    vehicleStatus:['','可用','租赁中','整备','维修','调拨中','报废']},
   onShow() { this.refresh() },
   async refresh() {
     this.seq = (this.seq||0)+1

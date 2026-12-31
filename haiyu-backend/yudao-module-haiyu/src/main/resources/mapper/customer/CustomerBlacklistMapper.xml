@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.customer.CustomerBlacklistMapper">
+
+    <select id="selectList" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.customer.CustomerBlacklistMapper$BlacklistRow">
+        SELECT b.id,
+               b.customer_id,
+               c.customer_no,
+               b.reason_code,
+               b.source_type,
+               b.source_id,
+               b.effective_at,
+               b.expire_at,
+               b.lifted_at,
+               b.staff_id,
+               b.reason,
+               b.is_active AS active,
+               b.gmt_create
+        FROM cust_blacklist b
+        LEFT JOIN cust_customer c
+          ON c.tenant_id = b.tenant_id AND c.id = b.customer_id AND c.is_deleted = 0
+        WHERE b.tenant_id = #{tenant}
+          AND b.is_deleted = 0
+        <if test="customerId != null">
+          AND b.customer_id = #{customerId}
+        </if>
+        <if test="activeOnly != null and activeOnly">
+          AND b.is_active = 1
+          AND (b.expire_at IS NULL OR b.expire_at > UTC_TIMESTAMP(3))
+        </if>
+        <if test="reasonCode != null and reasonCode != ''">
+          AND b.reason_code = #{reasonCode}
+        </if>
+        <if test="after > 0">
+          AND b.id &lt; #{after}
+        </if>
+        ORDER BY b.id DESC
+        LIMIT 50
+    </select>
+
+    <select id="countCustomer" resultType="int">
+        SELECT COUNT(1)
+        FROM cust_customer
+        WHERE tenant_id = #{tenant}
+          AND id = #{customerId}
+          AND is_deleted = 0
+    </select>
+
+    <insert id="insertBlacklist">
+        INSERT INTO cust_blacklist (
+            tenant_id, customer_id, reason_code, source_type, source_id,
+            effective_at, expire_at, staff_id, reason, is_active, is_deleted
+        ) VALUES (
+            #{tenant}, #{customerId}, #{reasonCode}, #{sourceType}, #{sourceId},
+            #{effectiveAt}, #{expireAt}, #{staffId}, #{reason}, 1, 0
+        )
+    </insert>
+
+    <update id="liftBlacklist">
+        UPDATE cust_blacklist
+        SET is_active = 0,
+            lifted_at = UTC_TIMESTAMP(3),
+            reason = LEFT(CONCAT(IFNULL(reason, ''), ' [解除:', #{reason}, ' by#', #{staffId}, ']'), 500),
+            gmt_modified = UTC_TIMESTAMP(3)
+        WHERE tenant_id = #{tenant}
+          AND id = #{id}
+          AND is_active = 1
+          AND is_deleted = 0
+    </update>
+</mapper>

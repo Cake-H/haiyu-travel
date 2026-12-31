@@ -2573,116 +2573,126 @@ CREATE TABLE IF NOT EXISTS open_event_delivery_log (
 ) ENGINE = InnoDB DEFAULT CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci
   COMMENT = '每次回调请求与响应结果，仅追加';
 
--- 为指定芋道租户初始化默认配置和业务状态字典
-SET @haiyu_init_tenant_id = COALESCE(@haiyu_seed_tenant_id, 1);
+-- 为指定芋道租户初始化默认配置和业务状态字典（必须显式设置 @haiyu_seed_tenant_id，严禁隐式回退租户 1）
+-- 历史/重叠表归属说明：
+--   1. 微信身份：sys_mini_wechat_binding 为一期小程序租户级唯一真相表；system_social_user 负责芋道 OAuth 令牌；cust_social_identity 为二期多渠道 CRM 扩展预留。
+--   2. 数据范围：一期门店数据权限由 StoreDataPermissionRule + 芋道部门权限统一执行，org_data_grant 为历史预留表不再由业务代码写入。
+--   3. 状态字典：sys_status_dictionary 为静态展示参考，运行态状态机以 cn.iocoder.yudao.module.haiyu.enums.* 为准。
+SET @haiyu_init_tenant_id = @haiyu_seed_tenant_id;
 
 INSERT INTO sys_config (tenant_id, store_id, config_key, config_value)
-VALUES
-    (@haiyu_init_tenant_id, 0, 'order.payment_hold_minutes', JSON_OBJECT('value', 30)),
-    (@haiyu_init_tenant_id, 0, 'order.archive_after_years', JSON_OBJECT('value', 2)),
-    (@haiyu_init_tenant_id, 0, 'open.idempotency_ttl_hours', JSON_OBJECT('value', 24)),
-    (@haiyu_init_tenant_id, 0, 'open.access_token_ttl_hours', JSON_OBJECT('value', 2)),
-    (@haiyu_init_tenant_id, 0, 'open.webhook_retry', JSON_OBJECT('max_attempts', 8, 'delay_minutes', JSON_ARRAY(1, 5, 30))),
-    (@haiyu_init_tenant_id, 0, 'audit.minimum_retention_months', JSON_OBJECT('value', 6))
+SELECT @haiyu_init_tenant_id, 0, cfg.config_key, cfg.config_value
+FROM (
+    SELECT 'order.payment_hold_minutes' AS config_key, JSON_OBJECT('value', 30) AS config_value
+    UNION ALL SELECT 'order.archive_after_years', JSON_OBJECT('value', 2)
+    UNION ALL SELECT 'open.idempotency_ttl_hours', JSON_OBJECT('value', 24)
+    UNION ALL SELECT 'open.access_token_ttl_hours', JSON_OBJECT('value', 2)
+    UNION ALL SELECT 'open.webhook_retry', JSON_OBJECT('max_attempts', 8, 'delay_minutes', JSON_ARRAY(1, 5, 30))
+    UNION ALL SELECT 'audit.minimum_retention_months', JSON_OBJECT('value', 6)
+) cfg
+WHERE @haiyu_init_tenant_id IS NOT NULL AND @haiyu_init_tenant_id > 0
 ON DUPLICATE KEY UPDATE id = id;
 
 INSERT INTO sys_status_dictionary (tenant_id, domain_code, status_code, status_key, display_name, sort_no)
-VALUES
-    (@haiyu_init_tenant_id, 'rent_order', 1, 'pending_payment', '待支付', 1),
-    (@haiyu_init_tenant_id, 'rent_order', 2, 'pending_signature', '待签约', 2),
-    (@haiyu_init_tenant_id, 'rent_order', 3, 'pending_pickup', '待取车', 3),
-    (@haiyu_init_tenant_id, 'rent_order', 4, 'in_rental', '租赁中', 4),
-    (@haiyu_init_tenant_id, 'rent_order', 5, 'pending_return', '待还车', 5),
-    (@haiyu_init_tenant_id, 'rent_order', 6, 'pending_settlement', '待结算', 6),
-    (@haiyu_init_tenant_id, 'rent_order', 7, 'completed', '已完成', 7),
-    (@haiyu_init_tenant_id, 'rent_order', 8, 'cancelled', '已取消', 8),
-    (@haiyu_init_tenant_id, 'stock', 1, 'available', '可租', 1),
-    (@haiyu_init_tenant_id, 'stock', 2, 'payment_hold', '待支付锁定', 2),
-    (@haiyu_init_tenant_id, 'stock', 3, 'booked', '已预订或租赁', 3),
-    (@haiyu_init_tenant_id, 'stock', 4, 'blocked', '不可租', 4),
-    (@haiyu_init_tenant_id, 'fleet_vehicle', 1, 'available', '可用', 1),
-    (@haiyu_init_tenant_id, 'fleet_vehicle', 2, 'rented', '租赁中', 2),
-    (@haiyu_init_tenant_id, 'fleet_vehicle', 3, 'preparing', '整备中', 3),
-    (@haiyu_init_tenant_id, 'fleet_vehicle', 4, 'repairing', '维修中', 4),
-    (@haiyu_init_tenant_id, 'fleet_vehicle', 5, 'disabled', '停用', 5),
-    (@haiyu_init_tenant_id, 'fleet_vehicle', 6, 'scrapped', '报废', 6),
-    (@haiyu_init_tenant_id, 'rent_task', 1, 'pending_assignment', '待派单', 1),
-    (@haiyu_init_tenant_id, 'rent_task', 2, 'pending_acceptance', '待接单', 2),
-    (@haiyu_init_tenant_id, 'rent_task', 3, 'in_progress', '执行中', 3),
-    (@haiyu_init_tenant_id, 'rent_task', 4, 'completed', '已完成', 4),
-    (@haiyu_init_tenant_id, 'rent_task', 5, 'cancelled', '已取消', 5),
-    (@haiyu_init_tenant_id, 'rent_handover', 1, 'submitted', '已提交', 1),
-    (@haiyu_init_tenant_id, 'rent_handover', 2, 'approved', '稽核通过', 2),
-    (@haiyu_init_tenant_id, 'rent_handover', 3, 'rejected', '稽核退回', 3),
-    (@haiyu_init_tenant_id, 'rent_contract', 1, 'pending_generation', '待生成', 1),
-    (@haiyu_init_tenant_id, 'rent_contract', 2, 'pending_signature', '待签署', 2),
-    (@haiyu_init_tenant_id, 'rent_contract', 3, 'signed', '已签署', 3),
-    (@haiyu_init_tenant_id, 'rent_contract', 4, 'failed', '失败', 4),
-    (@haiyu_init_tenant_id, 'rent_contract', 5, 'revoked', '撤销', 5),
-    (@haiyu_init_tenant_id, 'rent_order_change', 1, 'pending_confirmation', '待确认', 1),
-    (@haiyu_init_tenant_id, 'rent_order_change', 2, 'pending_adjustment', '待补退', 2),
-    (@haiyu_init_tenant_id, 'rent_order_change', 3, 'applied', '已生效', 3),
-    (@haiyu_init_tenant_id, 'rent_order_change', 4, 'closed', '取消或拒绝', 4),
-    (@haiyu_init_tenant_id, 'rent_incident', 1, 'pending', '待处理', 1),
-    (@haiyu_init_tenant_id, 'rent_incident', 2, 'in_progress', '处理中', 2),
-    (@haiyu_init_tenant_id, 'rent_incident', 3, 'closed', '已结案', 3),
-    (@haiyu_init_tenant_id, 'rent_incident', 4, 'revoked', '撤销', 4),
-    (@haiyu_init_tenant_id, 'rent_violation', 1, 'unmatched', '待匹配', 1),
-    (@haiyu_init_tenant_id, 'rent_violation', 2, 'pending', '待处理', 2),
-    (@haiyu_init_tenant_id, 'rent_violation', 3, 'in_progress', '处理中', 3),
-    (@haiyu_init_tenant_id, 'rent_violation', 4, 'processed', '已处理', 4),
-    (@haiyu_init_tenant_id, 'rent_violation', 5, 'revoked', '撤销', 5),
-    (@haiyu_init_tenant_id, 'fin_payment', 1, 'pending', '待支付', 1),
-    (@haiyu_init_tenant_id, 'fin_payment', 2, 'processing', '支付中', 2),
-    (@haiyu_init_tenant_id, 'fin_payment', 3, 'paid', '已支付', 3),
-    (@haiyu_init_tenant_id, 'fin_payment', 4, 'failed', '失败', 4),
-    (@haiyu_init_tenant_id, 'fin_payment', 5, 'closed', '已关闭', 5),
-    (@haiyu_init_tenant_id, 'fin_refund', 1, 'pending_approval', '待审批', 1),
-    (@haiyu_init_tenant_id, 'fin_refund', 2, 'approved', '已批准', 2),
-    (@haiyu_init_tenant_id, 'fin_refund', 3, 'processing', '退款中', 3),
-    (@haiyu_init_tenant_id, 'fin_refund', 4, 'succeeded', '成功', 4),
-    (@haiyu_init_tenant_id, 'fin_refund', 5, 'retry_wait', '失败待重试', 5),
-    (@haiyu_init_tenant_id, 'fin_refund', 6, 'closed', '拒绝或关闭', 6),
-    (@haiyu_init_tenant_id, 'fin_deposit', 1, 'pending', '待收取或授权', 1),
-    (@haiyu_init_tenant_id, 'fin_deposit', 2, 'held', '已收或已授权', 2),
-    (@haiyu_init_tenant_id, 'fin_deposit', 3, 'release_pending', '待退解', 3),
-    (@haiyu_init_tenant_id, 'fin_deposit', 4, 'released', '已清退', 4),
-    (@haiyu_init_tenant_id, 'fin_deposit', 5, 'deducted', '已抵扣', 5),
-    (@haiyu_init_tenant_id, 'fin_deposit', 6, 'closed', '失败或关闭', 6),
-    (@haiyu_init_tenant_id, 'fin_settlement', 1, 'pending', '待确认', 1),
-    (@haiyu_init_tenant_id, 'fin_settlement', 2, 'unbalanced', '待补退', 2),
-    (@haiyu_init_tenant_id, 'fin_settlement', 3, 'settled', '已结清', 3),
-    (@haiyu_init_tenant_id, 'fin_settlement', 4, 'revoked', '撤销', 4),
-    (@haiyu_init_tenant_id, 'fin_invoice', 1, 'pending', '待审核', 1),
-    (@haiyu_init_tenant_id, 'fin_invoice', 2, 'processing', '开票中', 2),
-    (@haiyu_init_tenant_id, 'fin_invoice', 3, 'issued', '已开票', 3),
-    (@haiyu_init_tenant_id, 'fin_invoice', 4, 'failed', '失败', 4),
-    (@haiyu_init_tenant_id, 'fin_invoice', 5, 'voided', '作废', 5),
-    (@haiyu_init_tenant_id, 'coupon', 1, 'available', '可使用', 1),
-    (@haiyu_init_tenant_id, 'coupon', 2, 'held', '已占用', 2),
-    (@haiyu_init_tenant_id, 'coupon', 3, 'redeemed', '已核销', 3),
-    (@haiyu_init_tenant_id, 'coupon', 4, 'expired', '已过期', 4),
-    (@haiyu_init_tenant_id, 'coupon', 5, 'voided', '作废', 5),
-    (@haiyu_init_tenant_id, 'cust_verification', 1, 'pending', '待核验', 1),
-    (@haiyu_init_tenant_id, 'cust_verification', 2, 'verified', '通过', 2),
-    (@haiyu_init_tenant_id, 'cust_verification', 3, 'rejected', '拒绝', 3),
-    (@haiyu_init_tenant_id, 'cust_verification', 4, 'invalidated', '失效', 4),
-    (@haiyu_init_tenant_id, 'svc_ticket', 1, 'unassigned', '待分配', 1),
-    (@haiyu_init_tenant_id, 'svc_ticket', 2, 'processing', '处理中', 2),
-    (@haiyu_init_tenant_id, 'svc_ticket', 3, 'escalated', '已升级', 3),
-    (@haiyu_init_tenant_id, 'svc_ticket', 4, 'closed', '已结单', 4),
-    (@haiyu_init_tenant_id, 'open_outbox', 1, 'pending', '待发', 1),
-    (@haiyu_init_tenant_id, 'open_outbox', 2, 'processing', '发布中', 2),
-    (@haiyu_init_tenant_id, 'open_outbox', 3, 'published', '已发', 3),
-    (@haiyu_init_tenant_id, 'open_outbox', 4, 'retry_wait', '待重试', 4),
-    (@haiyu_init_tenant_id, 'open_outbox', 5, 'failed', '失败', 5),
-    (@haiyu_init_tenant_id, 'rent_handover_code', 1, 'issued', '已发放', 1),
-    (@haiyu_init_tenant_id, 'rent_handover_code', 2, 'consumed', '已核销', 2),
-    (@haiyu_init_tenant_id, 'rent_handover_code', 3, 'revoked', '已撤销', 3),
-    (@haiyu_init_tenant_id, 'rent_handover_code', 4, 'expired', '已失效', 4),
-    (@haiyu_init_tenant_id, 'sys_agreement_version', 1, 'draft', '草稿', 1),
-    (@haiyu_init_tenant_id, 'sys_agreement_version', 2, 'published', '已发布', 2),
-    (@haiyu_init_tenant_id, 'sys_agreement_version', 3, 'disabled', '停用', 3)
+SELECT @haiyu_init_tenant_id, d.domain_code, d.status_code, d.status_key, d.display_name, d.sort_no
+FROM (
+    SELECT 'rent_order' AS domain_code, 1 AS status_code, 'pending_payment' AS status_key, '待支付' AS display_name, 1 AS sort_no
+    UNION ALL SELECT 'rent_order', 2, 'pending_signature', '待签约', 2
+    UNION ALL SELECT 'rent_order', 3, 'pending_pickup', '待取车', 3
+    UNION ALL SELECT 'rent_order', 4, 'in_rental', '租赁中', 4
+    UNION ALL SELECT 'rent_order', 5, 'return_review', '待还车验收', 5
+    UNION ALL SELECT 'rent_order', 6, 'pending_settlement', '待结算', 6
+    UNION ALL SELECT 'rent_order', 7, 'completed', '已完成', 7
+    UNION ALL SELECT 'rent_order', 8, 'cancelled', '已取消', 8
+    UNION ALL SELECT 'stock', 1, 'available', '可租', 1
+    UNION ALL SELECT 'stock', 2, 'payment_hold', '待支付锁定', 2
+    UNION ALL SELECT 'stock', 3, 'booked', '已预订或租赁', 3
+    UNION ALL SELECT 'stock', 4, 'blocked', '不可租', 4
+    UNION ALL SELECT 'fleet_vehicle', 1, 'available', '可用', 1
+    UNION ALL SELECT 'fleet_vehicle', 2, 'rented', '租赁中', 2
+    UNION ALL SELECT 'fleet_vehicle', 3, 'preparing', '整备中', 3
+    UNION ALL SELECT 'fleet_vehicle', 4, 'repairing', '维修中', 4
+    UNION ALL SELECT 'fleet_vehicle', 5, 'transferring', '调拨中', 5
+    UNION ALL SELECT 'fleet_vehicle', 6, 'scrapped', '报废', 6
+    UNION ALL SELECT 'rent_task', 1, 'pending_assignment', '待派单', 1
+    UNION ALL SELECT 'rent_task', 2, 'pending_acceptance', '待接单', 2
+    UNION ALL SELECT 'rent_task', 3, 'in_progress', '执行中', 3
+    UNION ALL SELECT 'rent_task', 4, 'completed', '已完成', 4
+    UNION ALL SELECT 'rent_task', 5, 'cancelled', '已取消', 5
+    UNION ALL SELECT 'rent_handover', 1, 'submitted', '已提交', 1
+    UNION ALL SELECT 'rent_handover', 2, 'approved', '稽核通过', 2
+    UNION ALL SELECT 'rent_handover', 3, 'rejected', '稽核退回', 3
+    UNION ALL SELECT 'rent_contract', 1, 'pending_generation', '待生成', 1
+    UNION ALL SELECT 'rent_contract', 2, 'pending_signature', '待签署', 2
+    UNION ALL SELECT 'rent_contract', 3, 'signed', '已签署', 3
+    UNION ALL SELECT 'rent_contract', 4, 'failed', '失败', 4
+    UNION ALL SELECT 'rent_contract', 5, 'revoked', '撤销', 5
+    UNION ALL SELECT 'rent_order_change', 1, 'pending_confirmation', '待确认', 1
+    UNION ALL SELECT 'rent_order_change', 2, 'pending_adjustment', '待补退', 2
+    UNION ALL SELECT 'rent_order_change', 3, 'applied', '已生效', 3
+    UNION ALL SELECT 'rent_order_change', 4, 'closed', '取消或拒绝', 4
+    UNION ALL SELECT 'rent_incident', 1, 'pending', '待处理', 1
+    UNION ALL SELECT 'rent_incident', 2, 'in_progress', '处理中', 2
+    UNION ALL SELECT 'rent_incident', 3, 'closed', '已结案', 3
+    UNION ALL SELECT 'rent_incident', 4, 'revoked', '撤销', 4
+    UNION ALL SELECT 'rent_violation', 1, 'unmatched', '待匹配', 1
+    UNION ALL SELECT 'rent_violation', 2, 'pending', '待处理', 2
+    UNION ALL SELECT 'rent_violation', 3, 'in_progress', '处理中', 3
+    UNION ALL SELECT 'rent_violation', 4, 'processed', '已处理', 4
+    UNION ALL SELECT 'rent_violation', 5, 'revoked', '撤销', 5
+    UNION ALL SELECT 'fin_payment', 1, 'pending', '待支付', 1
+    UNION ALL SELECT 'fin_payment', 2, 'processing', '支付中', 2
+    UNION ALL SELECT 'fin_payment', 3, 'paid', '已支付', 3
+    UNION ALL SELECT 'fin_payment', 4, 'failed', '失败', 4
+    UNION ALL SELECT 'fin_payment', 5, 'closed', '已关闭', 5
+    UNION ALL SELECT 'fin_refund', 1, 'pending_approval', '待审批', 1
+    UNION ALL SELECT 'fin_refund', 2, 'approved', '已批准', 2
+    UNION ALL SELECT 'fin_refund', 3, 'processing', '退款中', 3
+    UNION ALL SELECT 'fin_refund', 4, 'succeeded', '成功', 4
+    UNION ALL SELECT 'fin_refund', 5, 'retry_wait', '失败待重试', 5
+    UNION ALL SELECT 'fin_refund', 6, 'closed', '拒绝或关闭', 6
+    UNION ALL SELECT 'fin_deposit', 1, 'pending', '待收取或授权', 1
+    UNION ALL SELECT 'fin_deposit', 2, 'held', '已收或已授权', 2
+    UNION ALL SELECT 'fin_deposit', 3, 'release_pending', '待退解', 3
+    UNION ALL SELECT 'fin_deposit', 4, 'released', '已清退', 4
+    UNION ALL SELECT 'fin_deposit', 5, 'deducted', '已抵扣', 5
+    UNION ALL SELECT 'fin_deposit', 6, 'closed', '失败或关闭', 6
+    UNION ALL SELECT 'fin_settlement', 1, 'pending', '待确认', 1
+    UNION ALL SELECT 'fin_settlement', 2, 'unbalanced', '待补退', 2
+    UNION ALL SELECT 'fin_settlement', 3, 'settled', '已结清', 3
+    UNION ALL SELECT 'fin_settlement', 4, 'revoked', '撤销', 4
+    UNION ALL SELECT 'fin_invoice', 1, 'pending', '待审核', 1
+    UNION ALL SELECT 'fin_invoice', 2, 'processing', '开票中', 2
+    UNION ALL SELECT 'fin_invoice', 3, 'issued', '已开票', 3
+    UNION ALL SELECT 'fin_invoice', 4, 'failed', '失败', 4
+    UNION ALL SELECT 'fin_invoice', 5, 'voided', '作废', 5
+    UNION ALL SELECT 'coupon', 1, 'available', '可使用', 1
+    UNION ALL SELECT 'coupon', 2, 'held', '已占用', 2
+    UNION ALL SELECT 'coupon', 3, 'redeemed', '已核销', 3
+    UNION ALL SELECT 'coupon', 4, 'expired', '已过期', 4
+    UNION ALL SELECT 'coupon', 5, 'voided', '作废', 5
+    UNION ALL SELECT 'cust_verification', 1, 'pending', '待核验', 1
+    UNION ALL SELECT 'cust_verification', 2, 'verified', '通过', 2
+    UNION ALL SELECT 'cust_verification', 3, 'rejected', '拒绝', 3
+    UNION ALL SELECT 'cust_verification', 4, 'invalidated', '失效', 4
+    UNION ALL SELECT 'svc_ticket', 1, 'unassigned', '待分配', 1
+    UNION ALL SELECT 'svc_ticket', 2, 'processing', '处理中', 2
+    UNION ALL SELECT 'svc_ticket', 3, 'escalated', '已升级', 3
+    UNION ALL SELECT 'svc_ticket', 4, 'closed', '已结单', 4
+    UNION ALL SELECT 'open_outbox', 1, 'pending', '待发', 1
+    UNION ALL SELECT 'open_outbox', 2, 'processing', '发布中', 2
+    UNION ALL SELECT 'open_outbox', 3, 'published', '已发', 3
+    UNION ALL SELECT 'open_outbox', 4, 'retry_wait', '待重试', 4
+    UNION ALL SELECT 'open_outbox', 5, 'failed', '失败', 5
+    UNION ALL SELECT 'rent_handover_code', 1, 'issued', '已发放', 1
+    UNION ALL SELECT 'rent_handover_code', 2, 'consumed', '已核销', 2
+    UNION ALL SELECT 'rent_handover_code', 3, 'revoked', '已撤销', 3
+    UNION ALL SELECT 'rent_handover_code', 4, 'expired', '已失效', 4
+    UNION ALL SELECT 'sys_agreement_version', 1, 'draft', '草稿', 1
+    UNION ALL SELECT 'sys_agreement_version', 2, 'published', '已发布', 2
+    UNION ALL SELECT 'sys_agreement_version', 3, 'disabled', '停用', 3
+) d
+WHERE @haiyu_init_tenant_id IS NOT NULL AND @haiyu_init_tenant_id > 0
 ON DUPLICATE KEY UPDATE id = id;
 
 SET @haiyu_init_tenant_id = NULL;

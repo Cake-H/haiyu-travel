@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.haiyu.dal.mysql.fleet.FleetAssetAdminMapper">
+
+    <select id="selectDocs" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.fleet.FleetAssetAdminMapper$VehicleDocRow">
+        SELECT d.id,
+               d.vehicle_id,
+               v.plate_no,
+               v.vehicle_code,
+               d.doc_type,
+               d.doc_no,
+               d.file_id,
+               d.issued_date,
+               d.expire_date,
+               d.status
+        FROM fleet_vehicle_doc d
+        INNER JOIN fleet_vehicle v
+          ON v.tenant_id = d.tenant_id AND v.id = d.vehicle_id AND v.is_deleted = 0
+        WHERE d.tenant_id = #{tenant}
+          AND v.store_id = #{storeId}
+          AND d.is_deleted = 0
+        <if test="vehicleId != null">
+          AND d.vehicle_id = #{vehicleId}
+        </if>
+        <if test="maxExpireDate != null">
+          AND d.expire_date IS NOT NULL
+          AND d.expire_date &lt;= #{maxExpireDate}
+        </if>
+        ORDER BY d.expire_date ASC, d.id DESC
+        LIMIT 200
+    </select>
+
+    <select id="countStoreVehicle" resultType="int">
+        SELECT COUNT(1)
+        FROM fleet_vehicle
+        WHERE tenant_id = #{tenant}
+          AND store_id = #{storeId}
+          AND id = #{vehicleId}
+          AND is_deleted = 0
+    </select>
+
+    <insert id="insertDoc">
+        INSERT INTO fleet_vehicle_doc (
+            tenant_id, vehicle_id, doc_type, doc_no, file_id, issued_date, expire_date, status, is_deleted
+        ) VALUES (
+            #{tenant}, #{vehicleId}, #{docType}, #{docNo}, #{fileId}, #{issuedDate}, #{expireDate}, #{status}, 0
+        )
+    </insert>
+
+    <update id="updateDoc">
+        UPDATE fleet_vehicle_doc d
+        INNER JOIN fleet_vehicle v
+          ON v.tenant_id = d.tenant_id AND v.id = d.vehicle_id AND v.is_deleted = 0
+        SET d.doc_type = #{docType},
+            d.doc_no = #{docNo},
+            d.file_id = #{fileId},
+            d.issued_date = #{issuedDate},
+            d.expire_date = #{expireDate},
+            d.status = #{status},
+            d.gmt_modified = UTC_TIMESTAMP(3)
+        WHERE d.tenant_id = #{tenant}
+          AND v.store_id = #{storeId}
+          AND d.id = #{id}
+          AND d.is_deleted = 0
+    </update>
+
+    <update id="softDeleteDoc">
+        UPDATE fleet_vehicle_doc d
+        INNER JOIN fleet_vehicle v
+          ON v.tenant_id = d.tenant_id AND v.id = d.vehicle_id AND v.is_deleted = 0
+        SET d.is_deleted = 1,
+            d.status = 2,
+            d.gmt_modified = UTC_TIMESTAMP(3)
+        WHERE d.tenant_id = #{tenant}
+          AND v.store_id = #{storeId}
+          AND d.id = #{id}
+          AND d.is_deleted = 0
+    </update>
+
+    <select id="selectVehicleQr" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.fleet.FleetAssetAdminMapper$VehicleQrRow">
+        SELECT v.id AS vehicle_id,
+               v.vehicle_code,
+               v.plate_no,
+               v.vin,
+               v.store_id,
+               s.store_name
+        FROM fleet_vehicle v
+        INNER JOIN org_store s
+          ON s.tenant_id = v.tenant_id AND s.id = v.store_id AND s.is_deleted = 0
+        WHERE v.tenant_id = #{tenant}
+          AND v.store_id = #{storeId}
+          AND v.id = #{vehicleId}
+          AND v.is_deleted = 0
+    </select>
+
+    <select id="selectVehicleGps" resultType="cn.iocoder.yudao.module.haiyu.dal.mysql.fleet.FleetAssetAdminMapper$VehicleGpsRow">
+        SELECT v.id AS vehicle_id,
+               v.vehicle_code,
+               v.plate_no,
+               v.status AS vehicle_status,
+               d.id AS device_id,
+               d.provider_account_id,
+               d.serial_no,
+               d.is_online AS online,
+               d.last_heartbeat_at,
+               l.display_latitude AS latitude,
+               l.display_longitude AS longitude,
+               l.located_at,
+               l.location_status
+        FROM fleet_vehicle v
+        LEFT JOIN fleet_device d
+          ON d.tenant_id = v.tenant_id AND d.vehicle_id = v.id AND d.is_deleted = 0
+        LEFT JOIN fleet_vehicle_location l
+          ON l.tenant_id = v.tenant_id AND l.vehicle_id = v.id AND l.is_deleted = 0
+        WHERE v.tenant_id = #{tenant}
+          AND v.store_id = #{storeId}
+          AND v.is_deleted = 0
+        ORDER BY v.id DESC
+        LIMIT 200
+    </select>
+
+    <select id="selectGpsDeviceBySerial" resultType="java.lang.Long">
+        SELECT id
+        FROM fleet_device
+        WHERE tenant_id = #{tenant}
+          AND provider_account_id = #{providerAccountId}
+          AND serial_no = #{serialNo}
+          AND is_deleted = 0
+        LIMIT 1
+    </select>
+
+    <select id="countProviderAccount" resultType="int">
+        SELECT COUNT(1)
+        FROM sys_provider_account
+        WHERE tenant_id = #{tenant}
+          AND id = #{providerAccountId}
+          AND is_deleted = 0
+    </select>
+
+    <update id="clearVehicleDeviceBinding">
+        UPDATE fleet_device
+        SET vehicle_id = NULL,
+            gmt_modified = UTC_TIMESTAMP(3)
+        WHERE tenant_id = #{tenant}
+          AND vehicle_id = #{vehicleId}
+          AND is_deleted = 0
+    </update>
+
+    <update id="bindExistingDevice">
+        UPDATE fleet_device
+        SET vehicle_id = #{vehicleId},
+            gmt_modified = UTC_TIMESTAMP(3)
+        WHERE tenant_id = #{tenant}
+          AND id = #{deviceId}
+          AND is_deleted = 0
+    </update>
+
+    <insert id="insertDevice">
+        INSERT INTO fleet_device (
+            tenant_id, provider_account_id, vehicle_id, serial_no, is_online, is_deleted
+        ) VALUES (
+            #{tenant}, #{providerAccountId}, #{vehicleId}, #{serialNo}, 0, 0
+        )
+    </insert>
+
+    <update id="unbindStoreVehicleDevice">
+        UPDATE fleet_device d
+        INNER JOIN fleet_vehicle v
+          ON v.tenant_id = d.tenant_id AND v.id = d.vehicle_id AND v.is_deleted = 0
+        SET d.vehicle_id = NULL,
+            d.gmt_modified = UTC_TIMESTAMP(3)
+        WHERE d.tenant_id = #{tenant}
+          AND v.store_id = #{storeId}
+          AND d.vehicle_id = #{vehicleId}
+          AND d.is_deleted = 0
+    </update>
+
+    <select id="selectBoundDeviceId" resultType="java.lang.Long">
+        SELECT d.id
+        FROM fleet_device d
+        INNER JOIN fleet_vehicle v
+          ON v.tenant_id = d.tenant_id AND v.id = d.vehicle_id AND v.is_deleted = 0
+        WHERE d.tenant_id = #{tenant}
+          AND v.store_id = #{storeId}
+          AND d.vehicle_id = #{vehicleId}
+          AND d.is_deleted = 0
+        LIMIT 1
+    </select>
+
+    <update id="touchDeviceHeartbeat">
+        UPDATE fleet_device
+        SET is_online = 1,
+            last_heartbeat_at = #{locatedAt},
+            gmt_modified = UTC_TIMESTAMP(3)
+        WHERE tenant_id = #{tenant}
+          AND id = #{deviceId}
+          AND is_deleted = 0
+    </update>
+
+    <insert id="upsertVehicleLocation">
+        INSERT INTO fleet_vehicle_location (
+            tenant_id, vehicle_id, device_id, store_id, located_at,
+            display_latitude, display_longitude, location_status, is_deleted
+        ) VALUES (
+            #{tenant}, #{vehicleId}, #{deviceId}, #{storeId}, #{locatedAt},
+            #{latitude}, #{longitude}, #{locationStatus}, 0
+        )
+        ON DUPLICATE KEY UPDATE
+            device_id = VALUES(device_id),
+            store_id = VALUES(store_id),
+            located_at = VALUES(located_at),
+            display_latitude = VALUES(display_latitude),
+            display_longitude = VALUES(display_longitude),
+            location_status = VALUES(location_status),
+            is_deleted = 0,
+            gmt_modified = UTC_TIMESTAMP(3)
+    </insert>
+</mapper>

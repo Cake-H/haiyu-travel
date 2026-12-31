@@ -57,13 +57,17 @@ Page({
     this.setData({busy:true})
     try {
       const data = await api.post('payment/submit',this.query)
-      if (!data) return
-      const request = JSON.parse(data)
+      const request = api.parsePayParams(data)
       await new Promise((resolve,reject)=>wx.requestPayment({
         timeStamp:String(request.timeStamp), nonceStr:request.nonceStr,
         package:request.package || request.packageValue, signType:request.signType, paySign:request.paySign,
         success:resolve,fail:()=>reject(new Error('支付未完成，请刷新核对订单状态'))
       }))
+      await api.pollUntil(
+        () => api.get(this.data.staff ? 'work/order' : 'order', this.query),
+        d => d && d.order && d.order.status !== 1,
+        5, 1200
+      )
     } catch(e) { api.warn(e) }
     finally { this.setData({busy:false}); this.load() }
   },

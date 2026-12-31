@@ -33,4 +33,16 @@ function carView(car) {
 function orderView(order) {
   return { ...order, state: states[order.status], total: money(order.payable), security: money(order.deposit) }
 }
-module.exports = { dateAfter, period, money, states, carView, orderView }
+function formatLocalTime(utc) {
+  if (!utc) return '—'
+  const text = String(utc).trim()
+  if (!text) return '—'
+  let iso = text.includes('T') ? text : text.replace(' ', 'T')
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(iso)) iso += ':00'
+  if (!/[zZ]|[+-]\d{2}:?\d{2}$/.test(iso)) iso += 'Z'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return text
+  return [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join('-') + ' ' +
+    pad(d.getHours()) + ':' + pad(d.getMinutes())
+}
+module.exports = { dateAfter, period, money, states, carView, orderView, formatLocalTime }

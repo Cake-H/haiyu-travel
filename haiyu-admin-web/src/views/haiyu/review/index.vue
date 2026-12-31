@@ -132,6 +132,13 @@
         fit="contain"
       />
     </div>
+    <el-alert
+      v-if="tab === 'HANDOVER' && photoFailed > 0"
+      class="mt-2"
+      type="warning"
+      :closable="false"
+      :title="`有 ${photoFailed} 张交接照片未能加载（当前已加载 ${photos.length}/6 张）；若凭证缺失可直接点击“退回补正”。`"
+    />
     <el-form label-position="top" class="mt-3">
       <el-form-item v-if="tab === 'INCIDENT'" label="确认责任费用（分）"
         ><el-input-number v-model="charge" :min="0" :precision="0"
@@ -141,7 +148,11 @@
       /></el-form-item>
       <el-button
         type="primary"
-        :disabled="!reason.trim() || busy || (tab === 'HANDOVER' && photos.length !== 6)"
+        :disabled="
+          !reason.trim() ||
+          busy ||
+          (tab === 'HANDOVER' && action === 'operate' && photos.length !== 6)
+        "
         @click="decide"
         >确认{{ labels[action] }}</el-button
       >
@@ -149,17 +160,21 @@
   </Dialog>
 </template>
 <script setup lang="ts">
-import request from '@/config/axios'
+import {
+  getChannelJobs,
+  getReviewConfiguration,
+  getReviewList,
+  getReviewPhoto,
+  inspectProcessingRefund,
+  postReviewAction,
+  returnHandoverForCorrection,
+  saveReviewConfig,
+  type ReviewRow
+} from '@/api/haiyu/review'
 import { getStorePage, type Store } from '@/api/haiyu/store'
 import { checkPermi } from '@/utils/permission'
 defineOptions({ name: 'HaiyuReview' })
-interface Row {
-  id: number
-  number: string
-  status: number | string
-  detail: string
-}
-const root = '/haiyu/review/'
+type Row = ReviewRow
 const can = (key: string) => checkPermi(['haiyu:review:' + key])
 const tabs = {
   HANDOVER: '交接稽核',
@@ -170,11 +185,13 @@ const tabs = {
 }
 const labels: Record<string, string> = {
   operate: '审核通过',
+  handoverReturn: '退回补正',
   decline: '驳回变更',
   apply: '核对并生效',
   first: '初审通过',
   finance: '财务复核',
   refund: '提交原路退款',
+  inspect: '查证渠道结果',
   retry: '恢复调度或查单'
 }
 const fields = {
@@ -209,7 +226,16 @@ const modelId = ref<number>()
 const reference = ref('')
 const text = ref('')
 const photos = ref<string[]>([])
+const photoFailed = ref(0)
 const message = useMessage()
+function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
+  if (!raw || !raw.trim()) return fallback
+  try {
+    return JSON.parse(raw) as T
+  } catch {
+    return fallback
+  }
+}
 function status(v: string | number) {
   if (tab.value === 'JOBS')
     return (
@@ -223,7 +249,7 @@ function status(v: string | number) {
       )[v] || v
     )
   if (tab.value === 'REFUND')
-    return ['', '待双人审核', '已批准', '等待到账', '', '退款失败'][Number(v)]
+    return ['', '待双人审核', '已批准', '等待到账', '已退款', '退款失败'][Number(v)] || `状态 ${v}`
   if (tab.value === 'CHANGE' && v === 2) return '待补退或生效'
   return '待复核'
 }
@@ -236,8 +262,10 @@ function actions(row: Row) {
       : []
   if (tab.value === 'REFUND') {
     if (row.status === 1) return ['first', 'finance'].filter(can)
+    if (Number(row.status) === 3 && can('finance')) return ['inspect']
     return can('finance') && [2, 5].includes(Number(row.status)) ? ['refund'] : []
   }
+  if (tab.value === 'HANDOVER' && can('operate')) return ['operate', 'handoverReturn']
   if (tab.value === 'CHANGE' && row.status === 1 && can('operate')) return ['operate', 'decline']
   return can('operate') ? [tab.value === 'CHANGE' && row.status === 2 ? 'apply' : 'operate'] : []
 }
@@ -253,21 +281,17 @@ async function load() {
   busy.value = true
   try {
     if (tab.value === 'CONFIG') {
-      const result = await request.get({
-        url: root + 'configuration',
-        params: { storeId: storeId.value }
-      })
-      models.value = result.models
-      tiers.value = JSON.parse(result.tiers)
-      const data = JSON.parse(result.rates)
+      const result = await getReviewConfiguration(storeId.value!)
+      models.value = result.models || []
+      tiers.value = safeJsonParse<{ hours?: number; basisPoints?: number }[]>(result.tiers, [])
+      const data = safeJsonParse<Record<string, number>>(result.rates, {})
       for (const key of Object.keys(fields) as (keyof typeof fields)[]) rates[key] = data[key]
       return
     }
     const after = rows.value[rows.value.length - 1]?.id || 0
-    const result: Row[] = await request.get({
-      url: root + (jobs ? 'jobs' : 'list'),
-      params: jobs ? { after } : { after, storeId: storeId.value, kind: tab.value }
-    })
+    const result: Row[] = jobs
+      ? await getChannelJobs({ after })
+      : await getReviewList({ after, storeId: storeId.value!, kind: tab.value })
     rows.value.push(...result)
     more.value = result.length === 50
   } finally {
@@ -288,6 +312,7 @@ function reset() {
 function clean() {
   photos.value.forEach((src) => URL.revokeObjectURL(src))
   photos.value = []
+  photoFailed.value = 0
 }
 onBeforeUnmount(clean)
 async function open(row: Row, key: string) {
@@ -296,16 +321,21 @@ async function open(row: Row, key: string) {
   current.value = row
   charge.value = 0
   reason.value = ''
-  if (tab.value === 'HANDOVER') {
+  if (tab.value === 'HANDOVER' && storeId.value) {
     busy.value = true
     try {
-      for (let slot = 0; slot < 6; slot++) {
-        const blob = await request.download({
-          url: root + 'photo',
-          params: { storeId: storeId.value, id: row.id, slot }
-        })
-        photos.value.push(URL.createObjectURL(blob))
+      const results = await Promise.allSettled(
+        [0, 1, 2, 3, 4, 5].map((slot) => getReviewPhoto({ storeId: storeId.value!, id: row.id, slot }))
+      )
+      let failed = 0
+      for (const item of results) {
+        if (item.status === 'fulfilled' && item.value) {
+          photos.value.push(URL.createObjectURL(item.value))
+        } else {
+          failed++
+        }
       }
+      photoFailed.value = failed
     } finally {
       busy.value = false
     }
@@ -321,13 +351,23 @@ async function decide() {
       reason: reason.value,
       charge: charge.value
     }
-    await request.post({
-      url: root + action.value,
-      data,
-      params: action.value === 'operate' ? { kind: tab.value } : undefined
-    })
-    visible.value = false
-    message.success('操作已记录，渠道结果请刷新核对')
+    if (action.value === 'inspect') {
+      const found = await inspectProcessingRefund(data)
+      visible.value = false
+      message.success(found ? '已找到原支付通道关联记录，请刷新核对终态' : '尚未查到渠道关联记录')
+    } else if (action.value === 'handoverReturn') {
+      await returnHandoverForCorrection(data)
+      visible.value = false
+      message.success('已退回门店补正交接凭证')
+    } else {
+      await postReviewAction(
+        action.value,
+        data,
+        action.value === 'operate' ? { kind: tab.value } : undefined
+      )
+      visible.value = false
+      message.success('操作已记录，渠道结果请刷新核对')
+    }
   } finally {
     busy.value = false
   }
@@ -347,7 +387,7 @@ async function configure(kind: string) {
   if (store !== storeId.value) return
   busy.value = true
   try {
-    await request.post({ url: root + kind, data: { storeId: store, ...data } })
+    await saveReviewConfig(kind, { storeId: store, ...data })
     message.success('已发布')
   } finally {
     busy.value = false

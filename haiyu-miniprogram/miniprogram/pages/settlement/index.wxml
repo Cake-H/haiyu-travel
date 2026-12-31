@@ -5,7 +5,8 @@
   <view class="panel" wx:for="{{summary.evidence}}" wx:key="number">
     <view class="row title">{{item.type===1?'取车交接':'还车验收'}}<text class="gold">{{checks[item.status]}}</text></view>
     <view class="line">{{item.mileage}} km<text>油电 {{item.energy}}%</text></view>
-    <view class="caption" user-select>{{item.number}}</view><view class="caption">{{item.time}} UTC</view>
+    <view class="caption" user-select>{{item.number}}</view><view class="caption">{{item.localTime || item.time}}</view>
+    <view class="note" wx:if="{{item.status===3}}">该交接凭证已被稽核退回，请联系门店重新发起补正并出示补正确认码。</view>
     <button class="outline small space" bindtap="preview" data-number="{{item.number}}">查看照片与签字凭证</button>
   </view>
   <view class="panel" wx:if="{{summary.amount}}">

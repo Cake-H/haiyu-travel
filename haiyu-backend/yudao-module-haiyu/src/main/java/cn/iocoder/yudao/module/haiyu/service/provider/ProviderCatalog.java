@@ -87,7 +87,7 @@ public final class ProviderCatalog {
         }
         for (Field field : entry.fields()) {
             String text = value.field(field.key());
-            if (text == null || text.isBlank() || text.length() > (field.multiline() ? 3500 : 512)
+            if (text == null || text.isBlank() || text.length() > (field.multiline() ? 16384 : 512)
                     || (!field.multiline() && text.chars().anyMatch(Character::isISOControl))) {
                 throw invalidParamException("请检查字段 " + field.label());
             }

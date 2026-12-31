@@ -150,7 +150,7 @@
             v-model="values[field.key]"
             :type="field.multiline ? 'textarea' : field.secret ? 'password' : 'text'"
             :rows="4"
-            :maxlength="field.multiline ? 3500 : 512"
+            :maxlength="field.multiline ? 16384 : 512"
             autocomplete="new-password"
             :spellcheck="false"
           />
@@ -162,7 +162,9 @@
     </Dialog>
     <Dialog v-model="history" title="最近 50 条操作">
       <el-table stripe :data="records">
-        <el-table-column label="时间（UTC）" prop="gmt_create" min-width="165" />
+        <el-table-column label="操作时间" min-width="175">
+          <template #default="{ row }">{{ formatUtcToLocal(row.gmt_create) }}</template>
+        </el-table-column>
         <el-table-column label="操作人 ID" prop="operator_id" />
         <el-table-column label="操作"
           ><template #default="{ row }">{{
@@ -176,6 +178,7 @@
 </template>
 <script setup lang="ts">
 import request from '@/config/axios'
+import { formatUtcToLocal } from '@/utils/haiyuTime'
 
 defineOptions({ name: 'HaiyuProvider' })
 interface Account {
@@ -186,6 +189,8 @@ interface Account {
   enabled: boolean
   version: number
   granted: boolean
+  usedToday: number
+  dailyLimit: number
 }
 interface Entry {
   type: string
@@ -289,8 +294,8 @@ async function readPem(event: Event, key: string) {
   const current = selected.value
   input.value = ''
   if (!file || !current) return
-  if (file.size > 3500) {
-    message.warning('PEM 文件过大，请检查文件类型')
+  if (file.size > 16384) {
+    message.warning('PEM 文件过大（上限 16KB），请检查文件类型')
     return
   }
   try {

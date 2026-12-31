@@ -43,6 +43,15 @@
       <el-button native-type="submit" type="primary"
         ><Icon icon="ep:search" class="mr-5px" />查询</el-button
       >
+      <el-button
+        v-if="tab === 'violations' && canOperate"
+        type="primary"
+        plain
+        :disabled="!storeId"
+        @click="openViolationCreate"
+      >
+        <Icon icon="ep:plus" class="mr-5px" />登记违章
+      </el-button>
     </el-form>
     <el-tabs v-model="tab" @tab-change="changeTab">
       <el-tab-pane v-for="item in tabs" :key="item.code" :name="item.code" :label="item.title" />
@@ -64,14 +73,44 @@
       </template>
       <template v-if="tab === 'orders'">
         <el-table-column prop="orderNo" label="订单号" min-width="160" />
-        <el-table-column prop="rentStart" label="起租时间（UTC）" min-width="155" />
-        <el-table-column prop="rentEnd" label="还车时间（UTC）" min-width="155" />
+        <el-table-column prop="rentStart" label="起租时间（门店）" min-width="155" />
+        <el-table-column prop="rentEnd" label="还车时间（门店）" min-width="155" />
         <el-table-column
           prop="payableYuan"
           min-width="150"
           align="right"
           label="应付租赁款（元）"
         />
+      </template>
+      <template v-if="tab === 'tickets'">
+        <el-table-column prop="ticketNo" label="工单号" min-width="155" />
+        <el-table-column prop="subject" label="主题" min-width="170" show-overflow-tooltip />
+        <el-table-column prop="description" label="描述" min-width="200" show-overflow-tooltip />
+        <el-table-column label="创建时间" width="165">
+          <template #default="{ row }">{{ formatUtcToLocal(row.gmtCreate) }}</template>
+        </el-table-column>
+      </template>
+      <template v-if="tab === 'violations'">
+        <el-table-column prop="violationNo" label="违章单号" min-width="155" />
+        <el-table-column prop="plateNo" label="车牌" width="110" />
+        <el-table-column prop="locationDescription" label="违章地点" min-width="165" show-overflow-tooltip />
+        <el-table-column label="罚款（元）" width="105" align="right">
+          <template #default="{ row }">{{ centToYuan(row.fineCent) }}</template>
+        </el-table-column>
+        <el-table-column label="违章时间" width="165">
+          <template #default="{ row }">{{ formatUtcToLocal(row.occurredAt) }}</template>
+        </el-table-column>
+      </template>
+      <template v-if="tab === 'incidents'">
+        <el-table-column prop="incidentNo" label="异常单号" min-width="155" />
+        <el-table-column prop="orderId" label="订单 ID" width="95" />
+        <el-table-column prop="description" label="异常描述" min-width="210" show-overflow-tooltip />
+        <el-table-column label="核定费用（元）" width="120" align="right">
+          <template #default="{ row }">{{ centToYuan(row.chargeCent) }}</template>
+        </el-table-column>
+        <el-table-column label="事发时间" width="165">
+          <template #default="{ row }">{{ formatUtcToLocal(row.occurredAt) }}</template>
+        </el-table-column>
       </template>
       <el-table-column label="状态" min-width="135" align="center">
         <template #default="{ row }">
@@ -80,16 +119,71 @@
           }}</el-tag>
         </template>
       </el-table-column>
+      <el-table-column v-if="tab === 'tickets' && canOperate" label="操作" width="180" fixed="right">
+        <template #default="{ row }">
+          <el-button v-if="row.status < 2" link type="primary" @click="doProcessTicket(row.id, 2)">接单处理</el-button>
+          <el-button v-if="row.status < 4" link type="success" @click="doProcessTicket(row.id, 4)">结单</el-button>
+        </template>
+      </el-table-column>
+      <el-table-column v-if="tab === 'violations' && canOperate" label="操作" width="180" fixed="right">
+        <template #default="{ row }">
+          <el-button v-if="row.status < 4" link type="success" @click="doUpdateViolation(row.id, 4)">标记已处理</el-button>
+          <el-button v-if="row.status < 4" link type="danger" @click="doUpdateViolation(row.id, 5)">撤销</el-button>
+        </template>
+      </el-table-column>
     </el-table>
-    <Pagination v-model:page="pageNo" v-model:limit="pageSize" :total="total" @pagination="load" />
+    <Pagination
+      v-if="['vehicles', 'stock', 'orders'].includes(tab)"
+      v-model:page="pageNo"
+      v-model:limit="pageSize"
+      :total="total"
+      @pagination="load"
+    />
   </ContentWrap>
+
+  <Dialog v-model="violationOpen" title="登记门店交通违章" width="520px">
+    <el-form label-width="100px">
+      <el-form-item label="车辆 ID" required>
+        <el-input-number v-model="violationForm.vehicleId" :min="1" :precision="0" class="!w-full" />
+      </el-form-item>
+      <el-form-item label="关联订单 ID">
+        <el-input-number v-model="violationForm.orderId" :min="1" :precision="0" :controls="false" placeholder="可选" class="!w-full" />
+      </el-form-item>
+      <el-form-item label="违章时间" required>
+        <el-date-picker v-model="violationForm.occurredAt" type="datetime" class="!w-full" />
+      </el-form-item>
+      <el-form-item label="违章地点" required>
+        <el-input v-model.trim="violationForm.locationDescription" maxlength="255" />
+      </el-form-item>
+      <el-form-item label="违章事项" required>
+        <el-input v-model.trim="violationForm.violationDescription" type="textarea" :rows="2" maxlength="500" />
+      </el-form-item>
+      <el-form-item label="罚款（分）" required>
+        <el-input-number v-model="violationForm.fineCent" :min="0" :precision="0" class="!w-full" />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button type="primary" :loading="saving" @click="submitViolation">提交登记</el-button>
+    </template>
+  </Dialog>
 </template>
 <script setup lang="ts">
 import request from '@/config/axios'
 import { getStorePage, type Store } from '@/api/haiyu/store'
+import {
+  createStoreViolation,
+  getStoreIncidents,
+  getStoreTickets,
+  getStoreViolations,
+  processStoreTicket,
+  updateStoreViolationStatus
+} from '@/api/haiyu/operations'
 import { checkPermi } from '@/utils/permission'
+import { centToYuan, formatUtcToLocal } from '@/utils/haiyuTime'
 
 defineOptions({ name: 'HaiyuOperations' })
+const message = useMessage()
+const canOperate = computed(() => checkPermi(['haiyu:review:operate']))
 const choices = [
   {
     code: 'vehicles',
@@ -108,6 +202,24 @@ const choices = [
     title: '订单',
     permission: 'order',
     labels: ['待支付', '待签约', '待取车', '租赁中', '待还车验收', '待结算', '已完成', '已取消']
+  },
+  {
+    code: 'tickets',
+    title: '服务工单',
+    permission: 'order',
+    labels: ['待分配', '处理中', '已升级', '已结单']
+  },
+  {
+    code: 'violations',
+    title: '交通违章',
+    permission: 'order',
+    labels: ['待匹配', '待处理', '处理中', '已处理', '已撤销']
+  },
+  {
+    code: 'incidents',
+    title: '异常台账',
+    permission: 'order',
+    labels: ['待处理', '处理中', '已结案', '已撤销']
   }
 ]
 const tabs = computed(() =>
@@ -137,7 +249,17 @@ const pageNo = ref(1)
 const pageSize = ref(10)
 const total = ref(0)
 const busy = ref(false)
+const saving = ref(false)
 const rows = ref<Record<string, unknown>[]>([])
+const violationOpen = ref(false)
+const violationForm = reactive({
+  vehicleId: undefined as number | undefined,
+  orderId: undefined as number | undefined,
+  occurredAt: undefined as Date | undefined,
+  locationDescription: '',
+  violationDescription: '',
+  fineCent: 0
+})
 let sequence = 0
 
 async function loadStores() {
@@ -180,23 +302,83 @@ async function load() {
   }
   busy.value = true
   try {
-    const result = await request.get({
-      url: '/haiyu/operations/' + tab.value,
-      params: {
-        storeId: storeId.value,
-        status: status.value || undefined,
-        pageNo: pageNo.value,
-        pageSize: pageSize.value,
-        stockDate: tab.value === 'stock' ? day.value : undefined
+    if (tab.value === 'tickets') {
+      const list = await getStoreTickets({ storeId: storeId.value, status: status.value || undefined })
+      if (current === sequence) rows.value = list as unknown as Record<string, unknown>[]
+    } else if (tab.value === 'violations') {
+      const list = await getStoreViolations({ storeId: storeId.value, status: status.value || undefined })
+      if (current === sequence) rows.value = list as unknown as Record<string, unknown>[]
+    } else if (tab.value === 'incidents') {
+      const list = await getStoreIncidents({ storeId: storeId.value, status: status.value || undefined })
+      if (current === sequence) rows.value = list as unknown as Record<string, unknown>[]
+    } else {
+      const result = await request.get({
+        url: '/haiyu/operations/' + tab.value,
+        params: {
+          storeId: storeId.value,
+          status: status.value || undefined,
+          pageNo: pageNo.value,
+          pageSize: pageSize.value,
+          stockDate: tab.value === 'stock' ? day.value : undefined
+        }
+      })
+      if (current === sequence) {
+        rows.value = result.list
+        total.value = result.total
       }
-    })
-    if (current === sequence) {
-      rows.value = result.list
-      total.value = result.total
     }
   } finally {
     if (current === sequence) busy.value = false
   }
+}
+async function doProcessTicket(id: number, nextStatus: number) {
+  if (!storeId.value) return
+  await processStoreTicket({ storeId: storeId.value, id, status: nextStatus })
+  message.success('工单状态已更新')
+  await load()
+}
+function openViolationCreate() {
+  violationForm.vehicleId = undefined
+  violationForm.orderId = undefined
+  violationForm.occurredAt = new Date()
+  violationForm.locationDescription = ''
+  violationForm.violationDescription = ''
+  violationForm.fineCent = 0
+  violationOpen.value = true
+}
+async function submitViolation() {
+  if (
+    !storeId.value ||
+    !violationForm.vehicleId ||
+    !violationForm.occurredAt ||
+    !violationForm.locationDescription.trim() ||
+    !violationForm.violationDescription.trim()
+  ) {
+    return message.warning('请完整填写车辆 ID、违章时间、地点和事项')
+  }
+  saving.value = true
+  try {
+    await createStoreViolation({
+      storeId: storeId.value,
+      vehicleId: violationForm.vehicleId,
+      orderId: violationForm.orderId || undefined,
+      occurredAt: violationForm.occurredAt.toISOString().slice(0, 19),
+      locationDescription: violationForm.locationDescription.trim(),
+      violationDescription: violationForm.violationDescription.trim(),
+      fineCent: violationForm.fineCent
+    })
+    violationOpen.value = false
+    message.success('交通违章已登记')
+    await load()
+  } finally {
+    saving.value = false
+  }
+}
+async function doUpdateViolation(id: number, nextStatus: number) {
+  if (!storeId.value) return
+  await updateStoreViolationStatus({ storeId: storeId.value, id, status: nextStatus })
+  message.success('违章状态已更新')
+  await load()
 }
 onMounted(async () => {
   await loadStores()

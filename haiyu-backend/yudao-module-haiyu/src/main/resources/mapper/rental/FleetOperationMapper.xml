@@ -176,7 +176,7 @@
         JOIN rent_price_calendar p ON p.tenant_id=v.tenant_id AND p.store_id=v.store_id AND p.model_id=v.model_id
         WHERE v.tenant_id=#{tenant} AND v.store_id=#{destination} AND v.id=#{vehicle} AND v.is_deleted=0
           AND p.price_date&gt;=#{day} AND p.is_deleted=0
-        ON DUPLICATE KEY UPDATE id=id
+        ON DUPLICATE KEY UPDATE rent_stock_calendar.id=rent_stock_calendar.id
     </insert>
 
     <update id="receive">

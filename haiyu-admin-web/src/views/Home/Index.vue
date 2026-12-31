@@ -18,6 +18,9 @@
       <el-button v-else-if="failed" type="primary" link @click="refresh"
         >经营数据加载失败，点击重试</el-button
       >
+      <p v-else-if="visitingTenantId" class="text-sm text-amber-600">
+        当前处于平台只读代访视图（目标租户 #{{ visitingTenantId }}），经营工作台已自动隔离。
+      </p>
       <p v-else>{{ loading ? '正在获取经营数据…' : today }}</p>
     </header>
     <section :class="{ split: tasks.length }">
@@ -225,6 +228,7 @@ const sum = (key: Task | 'available' | 'orders') =>
   data.value?.branches.reduce((n, b) => n + (b[key] ?? 0), 0)
 let seq = 0
 let timer: number | undefined
+const visitingTenantId = computed(() => getVisitTenantId())
 const allowed = () => !getVisitTenantId() && checkPermi(['haiyu:store:query'])
 async function refresh() {
   const request = ++seq

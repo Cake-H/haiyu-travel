@@ -1,0 +1,218 @@
+[
+  {
+    "file": "haiyu-admin-web/src/api/ai1/creation/ppt/index.ts",
+    "line": 2,
+    "imports": "@/views/ai1/utils/constants",
+    "rule": "api-to-view",
+    "from_layer": "api",
+    "to_layer": "views",
+    "reason": "AI 创作接口复用视图常量，迁移至双方可引用的公共模块。"
+  },
+  {
+    "file": "haiyu-admin-web/src/api/ai1/creation/write/index.ts",
+    "line": 5,
+    "imports": "@/views/ai1/utils/constants",
+    "rule": "api-to-view",
+    "from_layer": "api",
+    "to_layer": "views",
+    "reason": "AI 创作接口复用视图常量，迁移至双方可引用的公共模块。"
+  },
+  {
+    "file": "haiyu-admin-web/src/views/haiyu/operations/index.vue",
+    "line": 171,
+    "imports": "@/config/axios",
+    "rule": "view-to-client",
+    "from_layer": "haiyu view",
+    "to_layer": "axios wrapper",
+    "reason": "页面直接使用统一请求封装，按功能迁移至海域业务 API。"
+  },
+  {
+    "file": "haiyu-admin-web/src/views/haiyu/platform/index.vue",
+    "line": 73,
+    "imports": "@/config/axios",
+    "rule": "view-to-client",
+    "from_layer": "haiyu view",
+    "to_layer": "axios wrapper",
+    "reason": "页面直接使用统一请求封装，按功能迁移至海域业务 API。"
+  },
+  {
+    "file": "haiyu-admin-web/src/views/haiyu/provider/index.vue",
+    "line": 180,
+    "imports": "@/config/axios",
+    "rule": "view-to-client",
+    "from_layer": "haiyu view",
+    "to_layer": "axios wrapper",
+    "reason": "页面直接使用统一请求封装，按功能迁移至海域业务 API。"
+  },
+  {
+    "file": "haiyu-backend/yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/controller/app/mini/MiniChannelController.java",
+    "line": 10,
+    "imports": "cn.iocoder.yudao.module.haiyu.service.provider.ProviderRuntime",
+    "rule": "mini-to-service",
+    "from_layer": "mini",
+    "to_layer": "core service",
+    "reason": "Mini 端依赖核心服务商实现，按渠道拆分公开契约。"
+  },
+  {
+    "file": "haiyu-backend/yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniIdentityService.java",
+    "line": 26,
+    "imports": "cn.iocoder.yudao.module.haiyu.service.rental.RentalCatalog.require",
+    "rule": "mini-to-service",
+    "from_layer": "mini",
+    "to_layer": "core service",
+    "reason": "Mini 复用 RentalCatalog.require 校验，后续抽离公共校验。"
+  },
+  {
+    "file": "haiyu-backend/yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/customer/MiniTenantKnowledge.java",
+    "line": 6,
+    "imports": "cn.iocoder.yudao.module.haiyu.service.provider.ProviderRuntime",
+    "rule": "mini-to-service",
+    "from_layer": "mini",
+    "to_layer": "core service",
+    "reason": "Mini 端依赖核心服务商实现，按渠道拆分公开契约。"
+  },
+  {
+    "file": "haiyu-backend/yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/fulfillment/MiniFileService.java",
+    "line": 11,
+    "imports": "cn.iocoder.yudao.module.haiyu.service.rental.RentalCatalog.require",
+    "rule": "mini-to-service",
+    "from_layer": "mini",
+    "to_layer": "core service",
+    "reason": "Mini 复用 RentalCatalog.require 校验，后续抽离公共校验。"
+  },
+  {
+    "file": "haiyu-backend/yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/ChannelReceiptService.java",
+    "line": 14,
+    "imports": "cn.iocoder.yudao.module.haiyu.service.provider.ProviderRuntime",
+    "rule": "mini-to-service",
+    "from_layer": "mini",
+    "to_layer": "core service",
+    "reason": "Mini 端依赖核心服务商实现，按渠道拆分公开契约。"
+  },
+  {
+    "file": "haiyu-backend/yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/ChannelReceiptService.java",
+    "line": 30,
+    "imports": "cn.iocoder.yudao.module.haiyu.service.rental.RentalCatalog.require",
+    "rule": "mini-to-service",
+    "from_layer": "mini",
+    "to_layer": "core service",
+    "reason": "Mini 复用 RentalCatalog.require 校验，后续抽离公共校验。"
+  },
+  {
+    "file": "haiyu-backend/yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/FaqSelectionClient.java",
+    "line": 3,
+    "imports": "cn.iocoder.yudao.module.haiyu.service.provider.ProviderRuntime",
+    "rule": "mini-to-service",
+    "from_layer": "mini",
+    "to_layer": "core service",
+    "reason": "Mini 端依赖核心服务商实现，按渠道拆分公开契约。"
+  },
+  {
+    "file": "haiyu-backend/yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniChannelService.java",
+    "line": 6,
+    "imports": "cn.iocoder.yudao.module.haiyu.service.provider.ProviderRuntime",
+    "rule": "mini-to-service",
+    "from_layer": "mini",
+    "to_layer": "core service",
+    "reason": "Mini 端依赖核心服务商实现，按渠道拆分公开契约。"
+  },
+  {
+    "file": "haiyu-backend/yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniChannelService.java",
+    "line": 15,
+    "imports": "cn.iocoder.yudao.module.haiyu.service.rental.RentalCatalog.require",
+    "rule": "mini-to-service",
+    "from_layer": "mini",
+    "to_layer": "core service",
+    "reason": "Mini 复用 RentalCatalog.require 校验，后续抽离公共校验。"
+  },
+  {
+    "file": "haiyu-backend/yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniDocumentAdapter.java",
+    "line": 4,
+    "imports": "cn.iocoder.yudao.module.haiyu.service.provider.ProviderRuntime",
+    "rule": "mini-to-service",
+    "from_layer": "mini",
+    "to_layer": "core service",
+    "reason": "Mini 端依赖核心服务商实现，按渠道拆分公开契约。"
+  },
+  {
+    "file": "haiyu-backend/yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniMessageService.java",
+    "line": 8,
+    "imports": "cn.iocoder.yudao.module.haiyu.service.provider.ProviderRuntime",
+    "rule": "mini-to-service",
+    "from_layer": "mini",
+    "to_layer": "core service",
+    "reason": "Mini 端依赖核心服务商实现，按渠道拆分公开契约。"
+  },
+  {
+    "file": "haiyu-backend/yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniMessageService.java",
+    "line": 9,
+    "imports": "cn.iocoder.yudao.module.haiyu.service.provider.TenantSmsClientFactory",
+    "rule": "mini-to-service",
+    "from_layer": "mini",
+    "to_layer": "core service",
+    "reason": "Mini 端依赖核心服务商实现，按渠道拆分公开契约。"
+  },
+  {
+    "file": "haiyu-backend/yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniMessageService.java",
+    "line": 21,
+    "imports": "cn.iocoder.yudao.module.haiyu.service.rental.RentalCatalog.require",
+    "rule": "mini-to-service",
+    "from_layer": "mini",
+    "to_layer": "core service",
+    "reason": "Mini 复用 RentalCatalog.require 校验，后续抽离公共校验。"
+  },
+  {
+    "file": "haiyu-backend/yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderJob.java",
+    "line": 11,
+    "imports": "cn.iocoder.yudao.module.haiyu.service.provider.ProviderRuntime",
+    "rule": "mini-to-service",
+    "from_layer": "mini",
+    "to_layer": "core service",
+    "reason": "Mini 端依赖核心服务商实现，按渠道拆分公开契约。"
+  },
+  {
+    "file": "haiyu-backend/yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniProviderService.java",
+    "line": 30,
+    "imports": "cn.iocoder.yudao.module.haiyu.service.rental.RentalCatalog.require",
+    "rule": "mini-to-service",
+    "from_layer": "mini",
+    "to_layer": "core service",
+    "reason": "Mini 复用 RentalCatalog.require 校验，后续抽离公共校验。"
+  },
+  {
+    "file": "haiyu-backend/yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniVendorHttp.java",
+    "line": 3,
+    "imports": "cn.iocoder.yudao.module.haiyu.service.provider.ProviderConnectionCheck",
+    "rule": "mini-to-service",
+    "from_layer": "mini",
+    "to_layer": "core service",
+    "reason": "Mini 端依赖核心服务商实现，按渠道拆分公开契约。"
+  },
+  {
+    "file": "haiyu-backend/yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/MiniVendorHttp.java",
+    "line": 4,
+    "imports": "cn.iocoder.yudao.module.haiyu.service.provider.ProviderRuntime",
+    "rule": "mini-to-service",
+    "from_layer": "mini",
+    "to_layer": "core service",
+    "reason": "Mini 端依赖核心服务商实现，按渠道拆分公开契约。"
+  },
+  {
+    "file": "haiyu-backend/yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/TencentDocumentClient.java",
+    "line": 3,
+    "imports": "cn.iocoder.yudao.module.haiyu.service.provider.ProviderRuntime",
+    "rule": "mini-to-service",
+    "from_layer": "mini",
+    "to_layer": "core service",
+    "reason": "Mini 端依赖核心服务商实现，按渠道拆分公开契约。"
+  },
+  {
+    "file": "haiyu-backend/yudao-module-haiyu-mini/src/main/java/cn/iocoder/yudao/module/haiyu/service/mini/integration/TencentMapClient.java",
+    "line": 3,
+    "imports": "cn.iocoder.yudao.module.haiyu.service.provider.ProviderRuntime",
+    "rule": "mini-to-service",
+    "from_layer": "mini",
+    "to_layer": "core service",
+    "reason": "Mini 端依赖核心服务商实现，按渠道拆分公开契约。"
+  }
+]

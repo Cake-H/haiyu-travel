@@ -34,6 +34,14 @@ Page({
       api.go('cars')
     })
   },
-  onShow() { getApp().globalData.assistedPhone = null },
-  onUnload() { getApp().globalData.assistedPhone = null }
+  onShow() {
+    const state = getApp().globalData
+    state.assistedPhone = null
+    if (state.trip && state.trip.customer) state.trip = null
+  },
+  onUnload() {
+    const state = getApp().globalData
+    state.assistedPhone = null
+    if (state.trip && state.trip.customer) state.trip = null
+  }
 })

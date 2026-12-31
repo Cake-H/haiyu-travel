@@ -375,7 +375,9 @@ class FinanceMysqlTest {
         var orders = mock(RentalOrderQueryApi.class);
         var access = mock(CustomerAccessApi.class);
         when(access.requireStaff(1)).thenReturn(new CustomerAccessApi.Staff(11, true, false, List.of()));
-        when(orders.lock(1L, "order")).thenReturn(new RentalOrderQueryApi.Locked(8, id, 11, 1, 1, 6, 2, 0, 10000, 0));
+        var lockedOrder = new RentalOrderQueryApi.Locked(8, id, 11, 1, 1, 6, 2, 0, 10000, 0);
+        when(orders.lock(1L, "order")).thenReturn(lockedOrder);
+        when(orders.find(1L, "order")).thenReturn(lockedOrder);
         var settlement = transactional(new RentalSettlementServiceImpl(null, null,
                 session.getMapper(RentalSettlementMapper.class), access, orders, null), RentalSettlementServiceImpl.class, manager);
         var form = new RentalSettlementApi.Calculation("order", 1);

@@ -59,7 +59,7 @@
               v-if="canBook"
               link
               type="primary"
-              :disabled="row.status !== 1 || row.productStatus !== 1"
+              :disabled="![1, 2, 3].includes(row.status) || row.productStatus !== 1"
               @click="openBooking(row)"
               >代客预订</el-button
             >
@@ -221,12 +221,15 @@ import { rental, money, type Car } from './rental'
 
 defineOptions({ name: 'RentalBooking' })
 const message = useMessage()
-const canBrowse = checkPermi(['haiyu:operations:fleet'])
+const canBrowse = checkPermi(['haiyu:operations:fleet']) && checkPermi(['rental:booking:query'])
 const canOrders = checkPermi(['haiyu:operations:order'])
 const canRegister =
   canBrowse && checkPermi(['rental:fleet:create']) && checkPermi(['product:spu:query'])
 const canBook =
-  canOrders && checkPermi(['rental:booking:create']) && checkPermi(['member:user:query'])
+  canBrowse &&
+  canOrders &&
+  checkPermi(['rental:booking:create']) &&
+  checkPermi(['member:user:query'])
 const tab = ref(canBrowse ? 'cars' : 'orders')
 const stores = ref<Store[]>([])
 const storeId = ref<number>()
